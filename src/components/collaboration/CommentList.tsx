@@ -165,6 +165,7 @@ export function CommentList({ cardId, currentUserId, initialComments }: Props) {
                     <MarkdownEditor
                       value={editBody}
                       onChange={setEditBody}
+                      cardId={cardId}
                       rows={3}
                     />
                     <div className="flex gap-2">
@@ -221,6 +222,7 @@ export function CommentList({ cardId, currentUserId, initialComments }: Props) {
         <MarkdownEditor
           value={newBody}
           onChange={setNewBody}
+          cardId={cardId}
           placeholder="Escreva um comentário..."
           rows={3}
         />

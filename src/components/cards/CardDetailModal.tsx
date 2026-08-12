@@ -10,7 +10,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { UserPicker } from "@/components/shared/UserPicker"
 import { TagPicker } from "@/components/shared/TagPicker"
@@ -18,6 +17,7 @@ import { updateCardAction, archiveCardAction, getCardCommentsAction, getCardChec
 import { CommentList } from "@/components/collaboration/CommentList"
 import { ChecklistSection } from "@/components/collaboration/ChecklistSection"
 import { AttachmentSection } from "@/components/collaboration/AttachmentSection"
+import { MarkdownEditor } from "@/components/collaboration/MarkdownEditor"
 
 interface Tag {
   id: string
@@ -267,13 +267,12 @@ export function CardDetailModal({ card, members, allTags, activities, sprintName
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
                 Descrição
               </p>
-              <Textarea
+              <MarkdownEditor
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={setDescription}
+                cardId={card.id}
                 rows={4}
-                maxLength={5000}
                 placeholder="Adicione uma descrição..."
-                className="resize-none text-sm"
               />
             </div>
 
