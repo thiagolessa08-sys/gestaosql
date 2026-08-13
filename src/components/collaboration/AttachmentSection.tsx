@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { MAX_ATTACHMENT_FILE_SIZE, formatBytes } from "@/lib/attachments"
 
 interface Uploader {
   name: string | null
@@ -19,13 +20,6 @@ interface Attachment {
 interface Props {
   cardId: string
   initialAttachments: Attachment[]
-}
-
-function formatSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) {
-    return (bytes / 1024 / 1024).toFixed(1) + " MB"
-  }
-  return Math.round(bytes / 1024) + " KB"
 }
 
 function formatDate(date: Date): string {
@@ -46,6 +40,15 @@ export function AttachmentSection({ cardId, initialAttachments }: Props) {
     const file = e.target.files?.[0]
     if (!file) return
 
+    // Validação antecipada de tamanho — feedback imediato, sem upload à toa.
+    if (file.size > MAX_ATTACHMENT_FILE_SIZE) {
+      setError(
+        `"${file.name}" tem ${formatBytes(file.size)}. O limite é ${formatBytes(MAX_ATTACHMENT_FILE_SIZE)} por arquivo.`
+      )
+      if (fileInputRef.current) fileInputRef.current.value = ""
+      return
+    }
+
     setUploading(true)
     setError(null)
 
@@ -59,10 +62,21 @@ export function AttachmentSection({ cardId, initialAttachments }: Props) {
         body: formData,
       })
 
-      const json = await res.json() as { id?: string; filename?: string; error?: string }
+      // Respostas de infraestrutura (ex.: 413 de um proxy) podem não ser JSON.
+      let json: { id?: string; filename?: string; error?: string } = {}
+      try {
+        json = await res.json()
+      } catch {
+        setError(
+          res.status === 413
+            ? "Arquivo rejeitado pelo servidor por ser muito grande."
+            : `Falha no upload (erro ${res.status}).`
+        )
+        return
+      }
 
       if (!res.ok || !json.id) {
-        setError(json.error ?? "Erro ao fazer upload.")
+        setError(json.error ?? `Erro ao fazer upload (${res.status}).`)
         return
       }
 
@@ -144,7 +158,7 @@ export function AttachmentSection({ cardId, initialAttachments }: Props) {
                   {att.filename}
                 </a>
                 <p className="text-xs text-muted-foreground">
-                  {formatSize(att.size)}
+                  {formatBytes(att.size)}
                   {att.uploader?.name && ` · ${att.uploader.name}`}
                   {" · "}
                   {formatDate(att.uploadedAt)}

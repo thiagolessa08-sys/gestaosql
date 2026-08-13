@@ -7,9 +7,11 @@ import {
   sumAttachmentSizeByCard,
   findAttachmentById,
 } from "@/server/repositories/attachments"
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
-const MAX_CARD_TOTAL = 50 * 1024 * 1024 // 50MB
+import {
+  MAX_ATTACHMENT_FILE_SIZE as MAX_FILE_SIZE,
+  MAX_ATTACHMENT_CARD_TOTAL as MAX_CARD_TOTAL,
+  formatBytes,
+} from "@/lib/attachments"
 
 function getStorageRoot() {
   return process.env.ATTACHMENT_STORAGE_PATH ?? "./data/attachments"
@@ -28,15 +30,19 @@ export async function saveAttachment(params: {
   buffer: Buffer
 }) {
   if (params.buffer.length > MAX_FILE_SIZE) {
-    throw new Error("Arquivo muito grande. Máximo 10MB por arquivo.")
+    throw new Error(`Arquivo muito grande. Máximo ${formatBytes(MAX_FILE_SIZE)} por arquivo.`)
   }
 
   const currentTotal = await sumAttachmentSizeByCard(params.cardId)
   if (currentTotal + params.buffer.length > MAX_CARD_TOTAL) {
-    throw new Error("Limite de 50MB de anexos por card atingido.")
+    throw new Error(`Limite de ${formatBytes(MAX_CARD_TOTAL)} de anexos por card atingido.`)
   }
 
-  const uniqueFilename = `${randomUUID()}-${params.filename}`
+  // Nome no disco: UUID + nome original sanitizado (evita caracteres inválidos
+  // no filesystem, especialmente no Windows — ":", "?", "*", etc.). O nome
+  // original de exibição é preservado no banco (params.filename).
+  const safeName = params.filename.replace(/[^\w.\- ]+/g, "_").slice(0, 120)
+  const uniqueFilename = `${randomUUID()}-${safeName}`
   const storagePath = getAttachmentPath(params.projectId, params.cardId, uniqueFilename)
 
   // Ensure directory exists

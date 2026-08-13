@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
       url: `/api/attachments/${attachment.id}`,
     })
   } catch (error) {
+    console.error("[attachments/upload] falha ao salvar anexo:", error)
     const message = error instanceof Error ? error.message : "Erro ao fazer upload"
     return NextResponse.json({ error: message }, { status: 400 })
   }
