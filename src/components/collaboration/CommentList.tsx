@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { MarkdownEditor } from "./MarkdownEditor"
+import { RichTextEditor } from "./RichTextEditor"
 import { MarkdownRenderer } from "./MarkdownRenderer"
 import {
   createCommentAction,
@@ -162,11 +162,10 @@ export function CommentList({ cardId, currentUserId, initialComments }: Props) {
 
                 {editingId === comment.id ? (
                   <div className="space-y-2">
-                    <MarkdownEditor
+                    <RichTextEditor
                       value={editBody}
                       onChange={setEditBody}
                       cardId={cardId}
-                      rows={3}
                     />
                     <div className="flex gap-2">
                       <Button
@@ -219,12 +218,11 @@ export function CommentList({ cardId, currentUserId, initialComments }: Props) {
 
       {/* New comment */}
       <div className="space-y-2">
-        <MarkdownEditor
+        <RichTextEditor
           value={newBody}
           onChange={setNewBody}
           cardId={cardId}
           placeholder="Escreva um comentário..."
-          rows={3}
         />
         {errorMsg && <p className="text-xs text-destructive">{errorMsg}</p>}
         <Button

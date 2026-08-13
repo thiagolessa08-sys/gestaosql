@@ -17,7 +17,7 @@ import { updateCardAction, archiveCardAction, getCardCommentsAction, getCardChec
 import { CommentList } from "@/components/collaboration/CommentList"
 import { ChecklistSection } from "@/components/collaboration/ChecklistSection"
 import { AttachmentSection } from "@/components/collaboration/AttachmentSection"
-import { MarkdownEditor } from "@/components/collaboration/MarkdownEditor"
+import { RichTextEditor } from "@/components/collaboration/RichTextEditor"
 
 interface Tag {
   id: string
@@ -267,11 +267,10 @@ export function CardDetailModal({ card, members, allTags, activities, sprintName
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
                 Descrição
               </p>
-              <MarkdownEditor
+              <RichTextEditor
                 value={description}
                 onChange={setDescription}
                 cardId={card.id}
-                rows={4}
                 placeholder="Adicione uma descrição..."
               />
             </div>
