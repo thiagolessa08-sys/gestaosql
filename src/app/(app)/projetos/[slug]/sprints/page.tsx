@@ -25,7 +25,7 @@ export default async function SprintsPage({ params }: Props) {
   const canManage =
     isAdminProjetos(session.user) || currentRole === "ADMIN" || currentRole === "SCRUM_MASTER"
 
-  const activeSprint = sprints.find((s) => s.status === "ACTIVE") ?? null
+  const activeSprints = sprints.filter((s) => s.status === "ACTIVE")
   const plannedSprints = sprints.filter((s) => s.status === "PLANNED")
   const finalizadas = sprints.filter((s) => s.status === "COMPLETED")
   const canceladas = sprints.filter((s) => s.status === "CANCELLED")
@@ -44,19 +44,18 @@ export default async function SprintsPage({ params }: Props) {
         {/* Sprint list */}
         <div className="lg:col-span-2 space-y-8">
 
-          {/* Sprint ativa */}
-          {activeSprint && (
+          {/* Sprints ativas */}
+          {activeSprints.length > 0 && (
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                Sprint ativa
+                {activeSprints.length === 1 ? "Sprint ativa" : "Sprints ativas"}
               </p>
               <SprintList
-                sprints={[activeSprint]}
+                sprints={activeSprints}
                 projectId={project.id}
                 projectSlug={slug}
                 canManage={canManage}
                 plannedSprints={plannedSprints}
-                hasActiveSprint={true}
               />
             </div>
           )}
@@ -73,7 +72,6 @@ export default async function SprintsPage({ params }: Props) {
                 projectSlug={slug}
                 canManage={canManage}
                 plannedSprints={plannedSprints}
-                hasActiveSprint={!!activeSprint}
               />
             </div>
           )}
@@ -87,7 +85,6 @@ export default async function SprintsPage({ params }: Props) {
                 projectSlug={slug}
                 canManage={false}
                 plannedSprints={[]}
-                hasActiveSprint={!!activeSprint}
               />
             </CollapsibleEncerradas>
           )}
@@ -101,7 +98,6 @@ export default async function SprintsPage({ params }: Props) {
                 projectSlug={slug}
                 canManage={false}
                 plannedSprints={[]}
-                hasActiveSprint={!!activeSprint}
               />
             </CollapsibleEncerradas>
           )}

@@ -54,12 +54,20 @@ describe("startSprint", () => {
 
   it("starts a PLANNED sprint", async () => {
     vi.mocked(sprintsRepo.findSprintById).mockResolvedValue(mockSprint)
-    vi.mocked(sprintsRepo.findActiveSprintByProjectId).mockResolvedValue(null)
     vi.mocked(sprintsRepo.startSprint).mockResolvedValue(mockActiveSprint)
 
     const result = await startSprint("sprint-1")
 
     expect(sprintsRepo.startSprint).toHaveBeenCalledWith("sprint-1")
+    expect(result.status).toBe("ACTIVE")
+  })
+
+  it("allows starting a sprint even when another is already active", async () => {
+    vi.mocked(sprintsRepo.findSprintById).mockResolvedValue(mockSprint)
+    vi.mocked(sprintsRepo.startSprint).mockResolvedValue(mockActiveSprint)
+
+    const result = await startSprint("sprint-1")
+
     expect(result.status).toBe("ACTIVE")
   })
 
@@ -75,12 +83,6 @@ describe("startSprint", () => {
     await expect(startSprint("sprint-1")).rejects.toThrow("Apenas sprints PLANNED podem ser iniciadas")
   })
 
-  it("throws if there is already an active sprint in the project", async () => {
-    vi.mocked(sprintsRepo.findSprintById).mockResolvedValue(mockSprint)
-    vi.mocked(sprintsRepo.findActiveSprintByProjectId).mockResolvedValue(mockActiveSprint)
-
-    await expect(startSprint("sprint-1")).rejects.toThrow("Já existe uma sprint ativa neste projeto")
-  })
 })
 
 describe("closeSprint", () => {

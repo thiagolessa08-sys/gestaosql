@@ -39,12 +39,6 @@ export async function findSprintsWithCardStatsByProjectId(projectId: string) {
   })
 }
 
-export async function findActiveSprintByProjectId(projectId: string) {
-  return db.sprint.findFirst({
-    where: { projectId, status: "ACTIVE" },
-  })
-}
-
 export async function createSprint(data: {
   projectId: string
   name: string

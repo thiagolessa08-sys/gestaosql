@@ -118,7 +118,8 @@ export default async function ProjectPage({ params }: Props) {
     findAuditLogsByProject(project.id, 7),
   ])
 
-  const activeSprint = sprints.find((s) => s.status === "ACTIVE") ?? null
+  const activeSprints = sprints.filter((s) => s.status === "ACTIVE")
+  const firstActiveSprint = activeSprints[0] ?? null
   const progressPct =
     cardStats.total > 0
       ? Math.round((cardStats.done / cardStats.total) * 100)
@@ -154,9 +155,9 @@ export default async function ProjectPage({ params }: Props) {
             </p>
           </div>
         </div>
-        {activeSprint && (
+        {firstActiveSprint && (
           <Button asChild className="shrink-0">
-            <Link href={`/projetos/${slug}/sprints/${activeSprint.id}/board`}>
+            <Link href={`/projetos/${slug}/sprints/${firstActiveSprint.id}/board`}>
               Abrir board ativo
             </Link>
           </Button>
@@ -210,10 +211,12 @@ export default async function ProjectPage({ params }: Props) {
           </div>
           <p className="text-3xl font-bold">{project._count.sprints}</p>
           <p className="text-xs mt-1">
-            {activeSprint ? (
+            {activeSprints.length > 0 ? (
               <span className="flex items-center gap-1 text-emerald-600">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                {activeSprint.name} ativa
+                {activeSprints.length === 1
+                  ? `${firstActiveSprint!.name} ativa`
+                  : `${activeSprints.length} sprints ativas`}
               </span>
             ) : (
               <span className="text-muted-foreground">Sem sprint ativa</span>

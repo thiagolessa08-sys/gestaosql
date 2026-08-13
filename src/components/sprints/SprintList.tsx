@@ -38,7 +38,6 @@ interface Props {
   projectSlug: string
   canManage: boolean
   plannedSprints: Sprint[]
-  hasActiveSprint?: boolean
 }
 
 function formatDate(date: Date) {
@@ -102,14 +101,12 @@ function SprintCard({
   projectSlug,
   projectId,
   canManage,
-  hasActiveSprint,
   plannedSprints,
 }: {
   sprint: Sprint
   projectSlug: string
   projectId: string
   canManage: boolean
-  hasActiveSprint: boolean
   plannedSprints: Sprint[]
 }) {
   const router = useRouter()
@@ -242,7 +239,7 @@ function SprintCard({
                 <Pencil className="w-3.5 h-3.5" />
               </Button>
             )}
-            {canManage && isPlanned && !hasActiveSprint && (
+            {canManage && isPlanned && (
               <Button size="sm" variant="outline" onClick={handleStart} disabled={loadingAction === "start"}>
                 {loadingAction === "start" ? "Iniciando..." : "Iniciar"}
               </Button>
@@ -437,7 +434,6 @@ export function SprintList({
   projectSlug,
   canManage,
   plannedSprints,
-  hasActiveSprint = false,
 }: Props) {
   return (
     <div className="space-y-3">
@@ -448,7 +444,6 @@ export function SprintList({
           projectSlug={projectSlug}
           projectId={projectId}
           canManage={canManage}
-          hasActiveSprint={hasActiveSprint}
           plannedSprints={plannedSprints}
         />
       ))}

@@ -24,7 +24,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const totalCards = project._count.cards
   const doneCards = project.cards.length
   const progressPct = totalCards > 0 ? Math.round((doneCards / totalCards) * 100) : 0
-  const activeSprint = project.sprints[0] ?? null
+  const activeSprints = project.sprints
+  const firstActiveSprint = activeSprints[0] ?? null
 
   return (
     <div className="relative bg-card rounded-2xl border overflow-hidden hover:shadow-md transition-all duration-200 h-full flex flex-col">
@@ -127,10 +128,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </div>
 
           {/* Active sprint badge */}
-          {activeSprint ? (
+          {firstActiveSprint ? (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-              {activeSprint.name} ativa
+              {activeSprints.length === 1
+                ? `${firstActiveSprint.name} ativa`
+                : `${activeSprints.length} sprints ativas`}
             </span>
           ) : (
             <span className="text-xs text-muted-foreground">Sem sprint ativa</span>

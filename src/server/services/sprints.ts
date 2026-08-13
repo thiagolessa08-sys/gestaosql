@@ -1,6 +1,5 @@
 import {
   findSprintById,
-  findActiveSprintByProjectId,
   createSprint as createSprintRecord,
   updateSprint as updateSprintRecord,
   startSprint as startSprintRecord,
@@ -34,9 +33,6 @@ export async function startSprint(sprintId: string) {
   const sprint = await findSprintById(sprintId)
   if (!sprint) throw new Error("Sprint não encontrada")
   if (sprint.status !== "PLANNED") throw new Error("Apenas sprints PLANNED podem ser iniciadas")
-
-  const active = await findActiveSprintByProjectId(sprint.projectId)
-  if (active) throw new Error("Já existe uma sprint ativa neste projeto")
 
   const result = await startSprintRecord(sprintId)
 
