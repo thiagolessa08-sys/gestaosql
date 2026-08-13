@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type MockInstance } from "vitest"
-import { requirePermission, getMemberRole, isMember, ForbiddenError, NotMemberError } from "@/server/permissions"
+import { requirePermission, getMemberRole, isMember, canAccessProject, ForbiddenError, NotMemberError } from "@/server/permissions"
 import { db } from "@/server/db"
 
 vi.mock("@/server/db", () => ({
@@ -123,5 +123,33 @@ describe("isMember", () => {
   it("retorna false quando não é membro", async () => {
     mockFindFirst.mockResolvedValue(null)
     expect(await isMember("u1", "p1")).toBe(false)
+  })
+})
+
+describe("canAccessProject", () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it("Admin Total acessa mesmo sem ser membro", async () => {
+    mockUserFind.mockResolvedValue({ isSystemAdmin: true, perfil: "USUARIO" })
+    mockFindFirst.mockResolvedValue(null)
+    expect(await canAccessProject("u1", "p1")).toBe(true)
+  })
+
+  it("Admin Projeto acessa mesmo sem ser membro", async () => {
+    mockUserFind.mockResolvedValue({ isSystemAdmin: false, perfil: "ADMIN_PROJETO" })
+    mockFindFirst.mockResolvedValue(null)
+    expect(await canAccessProject("u1", "p1")).toBe(true)
+  })
+
+  it("membro comum (não admin) acessa", async () => {
+    mockUserFind.mockResolvedValue({ isSystemAdmin: false, perfil: "USUARIO" })
+    mockFindFirst.mockResolvedValue(mockMember("MEMBER"))
+    expect(await canAccessProject("u1", "p1")).toBe(true)
+  })
+
+  it("não-admin e não-membro não acessa", async () => {
+    mockUserFind.mockResolvedValue({ isSystemAdmin: false, perfil: "USUARIO" })
+    mockFindFirst.mockResolvedValue(null)
+    expect(await canAccessProject("u1", "p1")).toBe(false)
   })
 })

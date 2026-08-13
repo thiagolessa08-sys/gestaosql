@@ -9,7 +9,7 @@ import { findCommentsByCardId } from "@/server/repositories/comments"
 import { findChecklistByCardId } from "@/server/repositories/checklists"
 import { findAttachmentsByCardId } from "@/server/repositories/attachments"
 import { createTag, deleteTag } from "@/server/repositories/tags"
-import { requirePermission, isMember, getMemberRole } from "@/server/permissions"
+import { requirePermission, canAccessProject, getMemberRole } from "@/server/permissions"
 import { db } from "@/server/db"
 import { findSprintById } from "@/server/repositories/sprints"
 import { writeAudit } from "@/server/services/audit"
@@ -311,7 +311,7 @@ export async function getCardCommentsAction(
   const card = await findCardById(cardId)
   if (!card) return { success: false, error: "Card não encontrado." }
 
-  const canAccess = await isMember(session.user.id, card.projectId)
+  const canAccess = await canAccessProject(session.user.id, card.projectId)
   if (!canAccess) return { success: false, error: "Sem permissão." }
 
   const comments = await findCommentsByCardId(cardId)
@@ -327,7 +327,7 @@ export async function getCardChecklistAction(
   const card = await findCardById(cardId)
   if (!card) return { success: false, error: "Card não encontrado." }
 
-  const canAccess = await isMember(session.user.id, card.projectId)
+  const canAccess = await canAccessProject(session.user.id, card.projectId)
   if (!canAccess) return { success: false, error: "Sem permissão." }
 
   const items = await findChecklistByCardId(cardId)
@@ -343,7 +343,7 @@ export async function getCardAttachmentsAction(
   const card = await findCardById(cardId)
   if (!card) return { success: false, error: "Card não encontrado." }
 
-  const canAccess = await isMember(session.user.id, card.projectId)
+  const canAccess = await canAccessProject(session.user.id, card.projectId)
   if (!canAccess) return { success: false, error: "Sem permissão." }
 
   const attachments = await findAttachmentsByCardId(cardId)
@@ -358,7 +358,7 @@ export async function getProjectBacklogCardsAction(
   const session = await auth()
   if (!session?.user.id) return { success: false, error: "Não autenticado." }
 
-  const canAccess = await isMember(session.user.id, projectId)
+  const canAccess = await canAccessProject(session.user.id, projectId)
   if (!canAccess) return { success: false, error: "Sem permissão." }
 
   // Members só veem cards atribuídos a eles (consistente com a página /backlog)

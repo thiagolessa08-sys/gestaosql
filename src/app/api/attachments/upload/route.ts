@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/server/auth/config"
 import { findCardById } from "@/server/repositories/cards"
-import { isMember } from "@/server/permissions"
+import { canAccessProject } from "@/server/permissions"
 import { saveAttachment } from "@/server/services/attachments"
 
 export async function POST(request: NextRequest) {
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Card não encontrado" }, { status: 404 })
     }
 
-    const canAccess = await isMember(session.user.id, card.projectId)
+    const canAccess = await canAccessProject(session.user.id, card.projectId)
     if (!canAccess) {
       return NextResponse.json({ error: "Sem permissão" }, { status: 403 })
     }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/server/auth/config"
 import { findAttachmentById } from "@/server/repositories/attachments"
 import { findCardById } from "@/server/repositories/cards"
-import { isMember } from "@/server/permissions"
+import { canAccessProject } from "@/server/permissions"
 import { getAttachmentFile, removeAttachment } from "@/server/services/attachments"
 
 interface Params {
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Card não encontrado" }, { status: 404 })
   }
 
-  const canAccess = await isMember(session.user.id, card.projectId)
+  const canAccess = await canAccessProject(session.user.id, card.projectId)
   if (!canAccess) {
     return NextResponse.json({ error: "Sem permissão" }, { status: 403 })
   }
@@ -63,7 +63,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Card não encontrado" }, { status: 404 })
   }
 
-  const canAccess = await isMember(session.user.id, card.projectId)
+  const canAccess = await canAccessProject(session.user.id, card.projectId)
   if (!canAccess) {
     return NextResponse.json({ error: "Sem permissão" }, { status: 403 })
   }

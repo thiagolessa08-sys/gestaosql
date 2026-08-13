@@ -124,3 +124,23 @@ export async function isMember(
   })
   return !!member
 }
+
+/**
+ * Portão de acesso a um projeto: verdadeiro para Admin Total / Admin Projeto
+ * (que têm acesso a qualquer projeto, igual ao requirePermission) OU para
+ * membros ativos. Use isto como gate de leitura/escrita quando não há uma
+ * ProjectAction específica — evita 403 indevido para admins que não são
+ * membros cadastrados do projeto.
+ */
+export async function canAccessProject(
+  userId: string,
+  projectId: string,
+): Promise<boolean> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { isSystemAdmin: true, perfil: true },
+  })
+  if (user && (user.isSystemAdmin || user.perfil === "ADMIN_PROJETO")) return true
+
+  return isMember(userId, projectId)
+}
