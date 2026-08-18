@@ -1,6 +1,14 @@
+import Link from "next/link"
 import type { ProjetosDashboardData } from "@/server/services/projetosDashboard"
 import { UsuariosCardsTable } from "./UsuariosCardsTable"
 import { ProjetosCardsTable } from "./ProjetosCardsTable"
+
+// Deep-link para o card no board da sprint (ou no backlog, se sem sprint).
+function cardUrl(a: ProjetosDashboardData["atrasadas"][number]): string {
+  return a.sprintId
+    ? `/projetos/${a.projetoSlug}/sprints/${a.sprintId}/board?card=${a.id}`
+    : `/projetos/${a.projetoSlug}/backlog?card=${a.id}`
+}
 
 const STATUS_COLORS: Record<string, string> = {
   BACKLOG: "#c7d0e8", DOING: "#2f4bd9", VALIDATION: "#e9a23b", DONE: "#11a06a",
@@ -147,12 +155,20 @@ export function GerencialView({ data }: { data: ProjetosDashboardData }) {
               <tbody>
                 {atrasadas.map(c => (
                   <tr key={c.id} className="border-t border-[#f0f2f8] hover:bg-[#fafbfe]">
-                    <td className="px-4 py-3 text-sm font-medium text-[#141c30] max-w-[200px] truncate">{c.titulo}</td>
+                    <td className="px-4 py-3 text-sm font-medium max-w-[200px] truncate">
+                      <Link href={cardUrl(c)} className="text-[#3a55e6] hover:underline">{c.titulo}</Link>
+                    </td>
                     <td className="px-4 py-3">
                       <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full text-white" style={{ background: STATUS_COLORS[c.status] }}>{STATUS_LABELS[c.status]}</span>
                     </td>
                     <td className="px-4 py-3 text-xs text-[#586079]">{c.projeto}</td>
-                    <td className="px-4 py-3 text-xs text-[#586079] text-right">{c.sprint ?? "—"}</td>
+                    <td className="px-4 py-3 text-xs text-right">
+                      {c.sprint ? (
+                        <Link href={`/projetos/${c.projetoSlug}/sprints/${c.sprintId}/board`} className="text-[#3a55e6] hover:underline">{c.sprint}</Link>
+                      ) : (
+                        <span className="text-[#586079]">—</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-xs text-[#586079] text-right">{c.responsavel ?? "—"}</td>
                     <td className="px-4 py-3 text-xs text-right text-red-600">{new Date(c.dueDate).toLocaleDateString("pt-BR")}</td>
                     <td className="px-4 py-3 text-right font-extrabold text-red-600">{c.diasAtraso}d</td>

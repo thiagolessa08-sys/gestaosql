@@ -23,6 +23,7 @@ export interface ProjetosDashboardData {
     validation: number
     done: number
     pct: number
+    atrasadas: number
   }[]
   porStatus: { status: CardStatus; count: number }[]
   porPrioridade: { prioridade: CardPriority; count: number }[]
@@ -34,7 +35,9 @@ export interface ProjetosDashboardData {
     diasAtraso: number
     responsavel: string | null
     projeto: string
+    projetoSlug: string
     sprint: string | null
+    sprintId: string | null
     dueDate: Date
   }[]
 }
@@ -53,6 +56,7 @@ export async function getProjetosDashboard(): Promise<ProjetosDashboardData> {
       dueDate: true,
       assigneeId: true,
       projectId: true,
+      sprintId: true,
       assignee: { select: { id: true, name: true } },
       project: { select: { id: true, name: true, slug: true } },
       sprint: { select: { name: true } },
@@ -104,6 +108,7 @@ export async function getProjetosDashboard(): Promise<ProjetosDashboardData> {
       validation: cs.filter(c => c.status === "VALIDATION").length,
       done,
       pct: cs.length > 0 ? Math.round((done / cs.length) * 100) : 0,
+      atrasadas: cs.filter(c => c.dueDate && c.dueDate < hoje && c.status !== "DONE").length,
     }
   }).sort((a, b) => b.total - a.total)
 
@@ -132,7 +137,9 @@ export async function getProjetosDashboard(): Promise<ProjetosDashboardData> {
       diasAtraso: Math.floor((hoje.getTime() - new Date(c.dueDate!).getTime()) / (1000 * 60 * 60 * 24)),
       responsavel: c.assignee?.name ?? null,
       projeto: c.project.name,
+      projetoSlug: c.project.slug,
       sprint: c.sprint?.name ?? null,
+      sprintId: c.sprintId,
       dueDate: c.dueDate!,
     }))
     .sort((a, b) => b.diasAtraso - a.diasAtraso)
