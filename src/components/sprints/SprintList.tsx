@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { CalendarDays, LayoutDashboard, Activity, Pencil } from "lucide-react"
 import { startSprintAction, closeSprintAction, updateSprintAction } from "@/server/actions/sprints"
 import { SprintActivitiesPanel } from "@/components/sprints/SprintActivitiesPanel"
+import { sprintDayInfo } from "@/lib/sprintDayInfo"
 
 interface Sprint {
   id: string
@@ -52,30 +53,6 @@ function toInputDate(date: Date) {
   return `${y}-${m}-${day}`
 }
 
-function daysDiff(a: Date, b: Date) {
-  return Math.floor((b.getTime() - a.getTime()) / 86400000)
-}
-
-function sprintDayInfo(sprint: Sprint): string | null {
-  const now = new Date()
-  const start = new Date(sprint.plannedStartDate)
-  const end = new Date(sprint.plannedEndDate)
-
-  if (sprint.status === "ACTIVE") {
-    const totalDays = daysDiff(start, end) + 1
-    const currentDay = Math.min(daysDiff(start, now) + 1, totalDays)
-    return `Dia ${currentDay} de ${totalDays}`
-  }
-  if (sprint.status === "PLANNED") {
-    const daysUntil = daysDiff(now, start)
-    if (daysUntil <= 0) return "Inicia hoje"
-    return `Inicia em ${daysUntil}d`
-  }
-  if (sprint.status === "COMPLETED" || sprint.status === "CANCELLED") {
-    return "Encerrada"
-  }
-  return null
-}
 
 const STATUS_DOT: Record<string, string> = {
   ACTIVE: "bg-emerald-500",
