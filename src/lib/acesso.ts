@@ -13,6 +13,7 @@ export const isAdminComercial  = (u: UserAcesso) => u.isSystemAdmin || u.perfil 
 export const podeVerProjetos        = (u: UserAcesso) => u.isSystemAdmin || u.perfil === "MEMBRO_PROJETO"  || u.perfil === "ADMIN_PROJETO"
 export const podeVerComercial       = (u: UserAcesso) => u.isSystemAdmin || u.perfil === "MEMBRO_COMERCIAL" || u.perfil === "ADMIN_COMERCIAL"
 export const podeVerPainelProjetos  = (u: UserAcesso) => u.isSystemAdmin || u.perfil === "ADMIN_PROJETO"
+export const podeVerPainelGerencial = (u: UserAcesso) => u.isSystemAdmin || u.perfil === "MEMBRO_PROJETO" || u.perfil === "ADMIN_PROJETO"
 export const podeVerPainelComercial = (u: UserAcesso) => u.isSystemAdmin || u.perfil === "ADMIN_COMERCIAL"
 
 export const podeApagarOportunidade = (u: UserAcesso) => u.isSystemAdmin || u.perfil === "ADMIN_COMERCIAL"

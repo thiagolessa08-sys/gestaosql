@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation"
 import { getRequiredSession } from "@/server/auth/helpers"
-import { podeVerPainelProjetos, areaPadrao } from "@/lib/acesso"
+import { podeVerPainelGerencial, areaPadrao } from "@/lib/acesso"
 import { getProjetosDashboard } from "@/server/services/projetosDashboard"
 import { GerencialView } from "@/components/projetos/dashboard/GerencialView"
 
 export default async function PainelProjetosGerencialPage() {
   const session = await getRequiredSession()
-  if (!podeVerPainelProjetos(session.user)) {
+  if (!podeVerPainelGerencial(session.user)) {
     redirect(areaPadrao(session.user))
   }
 

@@ -8,6 +8,7 @@ import {
   podeVerProjetos,
   podeVerComercial,
   podeVerPainelProjetos,
+  podeVerPainelGerencial,
   podeVerPainelComercial,
 } from "@/lib/acesso"
 
@@ -51,7 +52,7 @@ export function SidebarNav({ isSystemAdmin, perfil }: Props) {
     if (key === "projetos")        return podeVerProjetos(u)
     if (key === "comercial")       return podeVerComercial(u)
     if (key === "painelProjetos")  return podeVerPainelProjetos(u)
-    if (key === "painelGerencial") return podeVerPainelProjetos(u)
+    if (key === "painelGerencial") return podeVerPainelGerencial(u)
     if (key === "painelComercial") return podeVerPainelComercial(u)
     if (key === "chat")            return isSystemAdmin || perfil === "ADMIN_PROJETO"
     return true
