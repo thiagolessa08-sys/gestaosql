@@ -60,3 +60,19 @@ describe("getProjetosDashboard — atrasadas por projeto e link", () => {
     expect(semSprint.sprintId).toBeNull()
   })
 })
+
+describe("getProjetosDashboard — escopo por usuário", () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it("sem scopeUserId, não filtra por assigneeId", async () => {
+    findMany.mockResolvedValue([])
+    await getProjetosDashboard()
+    expect(findMany.mock.calls[0][0].where).toEqual({ archivedAt: null })
+  })
+
+  it("com scopeUserId, filtra por assigneeId", async () => {
+    findMany.mockResolvedValue([])
+    await getProjetosDashboard("u9")
+    expect(findMany.mock.calls[0][0].where).toEqual({ archivedAt: null, assigneeId: "u9" })
+  })
+})

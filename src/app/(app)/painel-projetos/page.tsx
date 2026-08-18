@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import { getRequiredSession } from "@/server/auth/helpers"
-import { podeVerPainelGerencial, areaPadrao } from "@/lib/acesso"
+import { podeVerPainelGerencial, isAdminProjetos, areaPadrao } from "@/lib/acesso"
 import { getProjetosDashboard } from "@/server/services/projetosDashboard"
 import { GerencialView } from "@/components/projetos/dashboard/GerencialView"
 
@@ -10,7 +10,8 @@ export default async function PainelProjetosGerencialPage() {
     redirect(areaPadrao(session.user))
   }
 
-  const data = await getProjetosDashboard()
+  const scopeUserId = isAdminProjetos(session.user) ? undefined : session.user.id
+  const data = await getProjetosDashboard(scopeUserId)
 
   return (
     <div className="space-y-6">

@@ -42,12 +42,12 @@ export interface ProjetosDashboardData {
   }[]
 }
 
-export async function getProjetosDashboard(): Promise<ProjetosDashboardData> {
+export async function getProjetosDashboard(scopeUserId?: string): Promise<ProjetosDashboardData> {
   const hoje = new Date()
   hoje.setHours(0, 0, 0, 0)
 
   const cards = await db.card.findMany({
-    where: { archivedAt: null },
+    where: { archivedAt: null, ...(scopeUserId ? { assigneeId: scopeUserId } : {}) },
     select: {
       id: true,
       title: true,
