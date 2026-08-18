@@ -80,8 +80,9 @@ export async function updateCardAction(
     assigneeId: formData.get("assigneeId") || null, // empty string → null to allow clearing assignee
     priority: formData.get("priority") || undefined,
     storyPoints: formData.get("storyPoints") || undefined,
-    dataInicio: formData.get("dataInicio") || undefined,
-    dueDate: formData.get("dueDate") || undefined,
+    // Presente com valor → data; presente vazio → null (limpa); ausente → undefined (não altera)
+    dataInicio: formData.has("dataInicio") ? (formData.get("dataInicio") || null) : undefined,
+    dueDate: formData.has("dueDate") ? (formData.get("dueDate") || null) : undefined,
     tagIds: tagIdsRaw ? JSON.parse(tagIdsRaw) : undefined,
     mainActivityId: formData.has("mainActivityId")
       ? (formData.get("mainActivityId") || null)
