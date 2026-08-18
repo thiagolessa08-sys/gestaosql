@@ -37,4 +37,10 @@ describe("modais do painel — escopo por membro", () => {
     await getCardsPorUsuarioAction("u2")
     expect(findMany.mock.calls[0][0].where).toEqual({ archivedAt: null, assigneeId: "u2" })
   })
+
+  it("membro chamando sem_responsavel não alcança balde de não-atribuídos", async () => {
+    setUser("u1", false, "MEMBRO_PROJETO")
+    await getCardsPorUsuarioAction("__sem_responsavel__")
+    expect(findMany.mock.calls[0][0].where).toEqual({ archivedAt: null, assigneeId: "u1" })
+  })
 })
