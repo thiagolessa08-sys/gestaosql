@@ -550,7 +550,7 @@ npx tsc --noEmit
 
 Esperado: sem erros. Se aparecer erro nos literais `"CARD_DUE_SOON"`/`"CARD_OVERDUE"`, o Prisma Client não foi regenerado — rodar `npx prisma generate` (Task 2, Step 4).
 
-- [ ] **Step 4: Write the failing test (contrato da query)**
+- [ ] **Step 4: Escrever os testes de contrato da query**
 
 Não há Postgres local nesta máquina, e o único banco acessível é o de produção — então os filtros são verificados por um teste que mocka o Prisma e assere a cláusula `where` construída. Isto **não** executa SQL: prova que os filtros exigidos estão presentes, não que o Prisma os traduz corretamente. A tradução fica coberta pelo primeiro deploy.
 
