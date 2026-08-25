@@ -7,17 +7,7 @@ import { CardAssignedEmail } from "@/server/email/templates/card-assigned"
 import { CardCommentedEmail } from "@/server/email/templates/card-commented"
 import { SprintStartedEmail } from "@/server/email/templates/sprint-started"
 import { AddedToProjectEmail } from "@/server/email/templates/added-to-project"
-
-function buildCardUrl(
-  projectSlug: string,
-  sprintId: string | null
-): string {
-  const base = process.env.NEXTAUTH_URL ?? "http://localhost:3000"
-  if (sprintId) {
-    return `${base}/projetos/${projectSlug}/sprints/${sprintId}/board`
-  }
-  return `${base}/projetos/${projectSlug}/backlog`
-}
+import { buildCardUrl } from "@/lib/urls"
 
 // ─── notifyCardAssigned ──────────────────────────────────────────────────────
 
