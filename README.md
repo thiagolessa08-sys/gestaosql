@@ -6,7 +6,7 @@ Sprint management system built with Next.js 15, Prisma, Auth.js v5, and shadcn/u
 
 - Node.js 20+
 - PostgreSQL 16+ (or Docker)
-- A [Resend](https://resend.com) account for email
+- An SMTP mailbox for outgoing email (Microsoft 365, Google Workspace, or your own server)
 
 ## Getting started
 
@@ -27,8 +27,12 @@ Copy `.env.example` to `.env.local` and fill in:
 | `DATABASE_URL` | PostgreSQL connection string |
 | `NEXTAUTH_SECRET` | Random secret (run: `openssl rand -base64 32`) |
 | `NEXTAUTH_URL` | App URL (e.g. `http://localhost:3000`) |
-| `RESEND_API_KEY` | Resend API key |
-| `RESEND_FROM` | Sender address (e.g. `SQLTech Gestão <noreply@yourdomain.com>`) |
+| `SMTP_HOST` | SMTP server (Microsoft 365: `smtp.office365.com`) |
+| `SMTP_PORT` | `587` for STARTTLS, `465` for SMTPS |
+| `SMTP_USER` | Mailbox used to authenticate |
+| `SMTP_PASSWORD` | Mailbox password — set it in the host's dashboard, never commit it |
+| `SMTP_SECURE` | Optional. Forces TLS from the handshake; defaults to true only on port 465 |
+| `EMAIL_FROM` | Sender address (e.g. `SQLTech Gestão <gestao.projetos@sqltech.com.br>`) |
 | `ADMIN_BOOTSTRAP_EMAIL` | Email for the initial admin user |
 | `ADMIN_BOOTSTRAP_PASSWORD` | Password for the initial admin user |
 | `ATTACHMENT_STORAGE_PATH` | Local directory for file uploads |
@@ -79,7 +83,7 @@ Log in with the `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` you confi
 - **Database:** PostgreSQL + Prisma ORM
 - **Auth:** Auth.js v5 (Credentials provider)
 - **UI:** shadcn/ui + Tailwind CSS v4
-- **Email:** Resend + React Email
+- **Email:** Nodemailer (SMTP) + React Email
 - **Drag & drop:** @dnd-kit
 - **Tests:** Vitest (unit) + Playwright (E2E)
 

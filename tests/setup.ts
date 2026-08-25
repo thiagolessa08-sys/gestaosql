@@ -1,6 +1,5 @@
 // Global test setup
 
-// Provide a dummy Resend API key so the email client module can be imported
-// without throwing during unit tests (the actual client is mocked in tests
-// that send email; this just prevents top-level instantiation errors).
-process.env.RESEND_API_KEY = process.env.RESEND_API_KEY ?? "re_test_dummy"
+// O transporte SMTP é criado sob demanda em `src/server/email/client.ts`, não
+// no import, então nenhum teste precisa de credencial de e-mail no ambiente:
+// quem exercita envio mocka o transporte.
