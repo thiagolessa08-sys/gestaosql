@@ -9,7 +9,7 @@ vi.mock("@/server/repositories/notifications", () => ({
   findAvisosDePrazoDoDia: vi.fn().mockResolvedValue([]),
 }))
 vi.mock("@/server/email/send", () => ({
-  sendEmail: vi.fn().mockResolvedValue(undefined),
+  sendEmail: vi.fn().mockResolvedValue(true),
 }))
 
 import { notificarPrazos } from "@/server/services/due-dates"
@@ -181,8 +181,20 @@ describe("notificarPrazos — agrupamento e preferências", () => {
     const resumo = await notificarPrazos(AGORA)
 
     expect(resumo.emailsEnviados).toBe(2)
-    const destinatarios = vi.mocked(sendEmail).mock.calls.map(([arg]) => arg.to).sort()
+    const chamadas = vi.mocked(sendEmail).mock.calls.map(([arg]) => arg)
+    const destinatarios = chamadas.map((arg) => arg.to).sort()
     expect(destinatarios).toEqual([ana.email, bob.email])
+
+    // Cada e-mail só pode carregar os cards da própria pessoa — se o
+    // agrupamento vazasse, ainda haveria 2 e-mails para os 2 destinatários e
+    // as duas asserções acima passariam mesmo assim.
+    const chamadaDaAna = chamadas.find((arg) => arg.to === ana.email)!
+    const propsDaAna = chamadaDaAna.template.props as { vencemAmanha: { cardId: string }[] }
+    expect(propsDaAna.vencemAmanha.map((c) => c.cardId)).toEqual(["card-1"])
+
+    const chamadaDoBob = chamadas.find((arg) => arg.to === bob.email)!
+    const propsDoBob = chamadaDoBob.template.props as { vencemAmanha: { cardId: string }[] }
+    expect(propsDoBob.vencemAmanha.map((c) => c.cardId)).toEqual(["card-2"])
   })
 
   it("remove só a seção cujo toggle está desligado", async () => {
@@ -238,5 +250,17 @@ describe("notificarPrazos — falhas", () => {
     expect(resumo.falhas).toHaveLength(1)
     expect(resumo.falhas[0]).toContain(ana.id)
     expect(resumo.falhas[0]).toContain("banco fora")
+  })
+
+  it("provedor de e-mail fora do ar não conta como enviado", async () => {
+    cardsMockados([card({ dueDate: new Date("2026-08-20T00:00:00Z") })])
+    vi.mocked(createNotification).mockResolvedValue({ id: "notif-1" } as never)
+    vi.mocked(sendEmail).mockResolvedValue(false)
+
+    const resumo = await notificarPrazos(AGORA)
+
+    expect(resumo.emailsEnviados).toBe(0)
+    expect(resumo.falhas).toHaveLength(1)
+    expect(resumo.falhas[0]).toContain(ana.id)
   })
 })

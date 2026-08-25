@@ -33,7 +33,7 @@ describe("createInvitation", () => {
 
   it("creates invitation and sends email", async () => {
     vi.mocked(invitationRepo.createInvitation).mockResolvedValue(mockInvitation)
-    vi.mocked(emailSend.sendEmail).mockResolvedValue(undefined)
+    vi.mocked(emailSend.sendEmail).mockResolvedValue(true)
 
     await createInvitation({
       projectId: "proj-1",
@@ -50,7 +50,7 @@ describe("createInvitation", () => {
 
   it("generates a unique token for each invitation", async () => {
     vi.mocked(invitationRepo.createInvitation).mockResolvedValue(mockInvitation)
-    vi.mocked(emailSend.sendEmail).mockResolvedValue(undefined)
+    vi.mocked(emailSend.sendEmail).mockResolvedValue(true)
 
     await createInvitation({
       projectId: "proj-1",

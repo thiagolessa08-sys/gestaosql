@@ -107,7 +107,7 @@ async function notificarUsuario(itens: AvisoPendente[]): Promise<boolean> {
 
   // Sem notificationId: o e-mail cobre vários cards, então não há vínculo 1:1
   // com uma notificação. O EmailLog fica ligado só ao destinatário.
-  await sendEmail({
+  const enviou = await sendEmail({
     to: usuario.email,
     subject: montarAssunto(atrasados.length, vencemAmanha.length),
     template: React.createElement(CardDueDigestEmail, {
@@ -117,6 +117,12 @@ async function notificarUsuario(itens: AvisoPendente[]): Promise<boolean> {
     }),
     recipientId: usuario.id,
   })
+
+  // sendEmail nunca relança — se o provedor falhou, propagamos como erro para
+  // que o resumo registre a falha em vez de contar um e-mail que não saiu.
+  if (!enviou) {
+    throw new Error(`Falha ao enviar e-mail para ${usuario.email}`)
+  }
 
   return true
 }
