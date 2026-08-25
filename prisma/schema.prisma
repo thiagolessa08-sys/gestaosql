@@ -55,6 +55,8 @@ enum NotificationType {
   SPRINT_ENDED
   ADDED_TO_PROJECT
   REMOVED_FROM_PROJECT
+  CARD_DUE_SOON
+  CARD_OVERDUE
 }
 
 enum EmailStatus {
@@ -388,6 +390,7 @@ model Notification {
   recipient User       @relation(fields: [recipientId], references: [id])
   emailLogs EmailLog[]
 
+  @@index([recipientId, type, entityId, createdAt])
   @@map("notifications")
 }
 

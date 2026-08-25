@@ -33,6 +33,14 @@ const NOTIFICATION_LABELS: Record<NotificationType, { label: string; description
     label: "Removido de projeto",
     description: "Receba um email quando você for removido de um projeto.",
   },
+  CARD_DUE_SOON: {
+    label: "Card vence amanhã",
+    description: "Receba um email quando um card atribuído a você vencer no dia seguinte.",
+  },
+  CARD_OVERDUE: {
+    label: "Card atrasado",
+    description: "Receba um email diário enquanto houver card atribuído a você com prazo vencido.",
+  },
 }
 
 export default async function NotificacoesPage() {
