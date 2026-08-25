@@ -1,0 +1,39 @@
+name: Avisos de prazo
+
+# Dispara o job diário que envia os e-mails de "card vence amanhã" e
+# "card atrasado". A lógica de disparo e a verificação da resposta ficam em
+# scripts/cron-prazos.sh, o mesmo script usado por um serviço cron do Railway
+# — este workflow só fornece o agendamento e as variáveis.
+
+on:
+  schedule:
+    # 11:00 UTC = 08:00 de Brasília (UTC-3, sem horário de verão desde 2019).
+    # O agendador do GitHub não é pontual: execuções podem atrasar alguns
+    # minutos em horários de pico, o que é irrelevante para um aviso diário.
+    - cron: "0 11 * * *"
+  # Permite disparar à mão pela aba Actions, útil para testar e para recuperar
+  # um dia em que a execução agendada falhou.
+  workflow_dispatch:
+
+# Duas execuções simultâneas enviariam e-mail em dobro para quem entrou na
+# primeira e ainda não tinha notificação gravada.
+concurrency:
+  group: avisos-prazo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  disparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Disparar avisos de prazo
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          # Configurável por variável de repositório; o padrão é o domínio de produção.
+          CRON_TARGET_URL: ${{ vars.CRON_TARGET_URL || 'https://gestao.sqltech.com.br' }}
+        run: sh scripts/cron-prazos.sh
