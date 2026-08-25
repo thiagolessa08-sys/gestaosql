@@ -1673,3 +1673,50 @@ idênticos. A notificação de prazo aparece e é clicável, mas leva à lista d
 projetos, não ao card. Isso vale para todos os tipos de notificação do sistema,
 é anterior a esta branch e está fora do seu escopo: quem verificar o deploy não
 deve tratar isso como defeito dos avisos de prazo.
+
+---
+
+## Pendências conhecidas (não bloqueiam o merge)
+
+Registradas na revisão final do branch e adjudicadas como diferidas.
+
+**Decisões de produto em aberto:**
+
+- **Aviso de véspera perdido numa queda do provedor.** As `Notification` são
+  gravadas antes do e-mail sair. Se o Resend estiver fora às 08:00, o dedupe
+  suprime aqueles cards no resto do dia; para `CARD_OVERDUE` custa um dia
+  (amanhã sai de novo), mas para `CARD_DUE_SOON` o aviso é perdido para sempre
+  — amanhã o card vence hoje (que não gera aviso) e depois já é atraso. O
+  comportamento está comentado em `src/server/services/due-dates.ts`. Inverter
+  para at-least-once (enviar antes de gravar) aceita e-mail duplicado num retry
+  em troca de não perder a véspera.
+- **Primeiro disparo varre todo o histórico.** A consulta não tem limite
+  inferior de `dueDate` e a preferência de e-mail é `true` por omissão, então a
+  primeira execução inclui todo card não-`DONE`, não arquivado, com responsável
+  e prazo vencido — inclusive backlog antigo. Dispare a rota à mão uma vez e
+  leia `cardsAvaliados`/`overdue` antes de agendar o cron.
+
+**Itens técnicos diferidos:**
+
+- O índice `(recipient_id, type, entity_id, created_at)` não é aproveitado por
+  `findAvisosDePrazoDoDia`, que não filtra por `recipientId` no `where`. Custo
+  marginal (a query já restringe por `entityId IN` de conjunto pequeno);
+  fechar exigiria mudar a assinatura da função. O índice serve a
+  `findNotificationsByUser`, que antes não tinha nenhum.
+- `findCardsComPrazoAteAmanha` usa `lte: amanha` em meia-noite UTC. Se o driver
+  passar a devolver `@db.Date` em meia-noite local, o card de amanhã sairia já
+  na consulta — cenário hipotético, mas é a suposição menos testada da branch.
+- `railway.cron.toml` não pôde ser validado contra a plataforma; só o primeiro
+  deploy confirma. Com o script falhando em resposta diferente de 200, uma
+  configuração errada aparece como cron vermelho, não como sucesso silencioso.
+- `dueSoon`/`overdue` no resumo contam o que foi classificado e deduplicado, não
+  o que foi efetivamente notificado; `emailsEnviados` e `falhas` cobrem o envio.
+- Sem teste para `assignee` nulo (o caminho é garantido por `classificar`), sem
+  teste de virada de ano nos helpers de data, e sem teste dedicado de
+  `buildCardUrl` (código movido sem alteração).
+- A comparação do `CRON_SECRET` não é constant-time.
+
+**Limitação pré-existente, fora do escopo:** `getNotificationLink` em
+`src/components/shared/NotificationBell.tsx` devolve `/projetos` em todos os
+casos, então a notificação do sininho não leva ao card. Vale para todos os tipos
+de notificação, não só os novos.
