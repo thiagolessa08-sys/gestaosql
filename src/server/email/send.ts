@@ -36,12 +36,28 @@ export async function sendEmail({
 
   try {
     const html = await render(template)
-    await resend.emails.send({
+
+    // O SDK do Resend NÃO lança quando a API recusa o envio: devolve
+    // { data: null, error }. Sem checar esse campo, uma recusa (domínio não
+    // verificado, chave inválida, destinatário rejeitado) passaria como
+    // sucesso — log SENT, nenhum aviso, e-mail nenhum.
+    const { error: erroDoProvedor } = await resend.emails.send({
       from: process.env.RESEND_FROM ?? "SQLTech Gestão <noreply@example.com>",
       to,
       subject,
       html,
     })
+
+    if (erroDoProvedor) {
+      const detalhe = `${erroDoProvedor.name} (HTTP ${erroDoProvedor.statusCode ?? "?"}): ${erroDoProvedor.message}`
+      await db.emailLog.update({
+        where: { id: log.id },
+        data: { status: "FAILED", error: detalhe },
+      })
+      console.error("[sendEmail] Provedor recusou o envio:", detalhe)
+      return false
+    }
+
     await db.emailLog.update({
       where: { id: log.id },
       data: { status: "SENT", sentAt: new Date() },
