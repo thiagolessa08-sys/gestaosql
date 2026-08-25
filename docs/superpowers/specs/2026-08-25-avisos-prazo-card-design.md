@@ -128,16 +128,36 @@ estão em uso pelo `sendEmail` e pelo `buildCardUrl`.
 Vitest, no padrão de `src/server/services/__tests__/notifications.test.ts`
 (repositórios e `sendEmail` mockados).
 
-Service:
+Service (regra de negócio, com os repositórios mockados):
 
 - classificação nos quatro casos: vence amanhã, atrasado, vence hoje, sem prazo
-- exclusão de `DONE`, de card arquivado e de card em projeto arquivado
-- card em `VALIDATION` e card de backlog entram
-- dedupe: card com notificação do mesmo tipo criada hoje não entra
+- dedupe: card com notificação do mesmo tipo criada hoje **para o mesmo
+  destinatário** não entra; entra de novo se o aviso de hoje foi de outro tipo
+  ou foi para outro destinatário (reatribuição no meio do dia)
 - agrupamento com duas pessoas, sem vazamento de card entre elas
 - um tipo desligado remove só aquela seção do e-mail
-- ambos desligados: nenhuma e-mail, mas as `Notification` continuam sendo criadas
+- ambos desligados: nenhum e-mail, mas as `Notification` continuam sendo criadas
 - falha no envio de uma pessoa não impede as demais
+
+Repositório (contrato da query, com o Prisma mockado):
+
+A exclusão de `DONE`, de card arquivado e de card em projeto arquivado é feita
+na cláusula `where` de `findCardsComPrazoAteAmanha`, não no service — então é lá
+que ela é verificada. O mesmo vale para "card em `VALIDATION` e card de backlog
+entram", que depende de a query **não** filtrar por sprint e de `DONE` ser a
+única exclusão por status.
+
+- filtro de prazo, exigência de responsável e as três exclusões acima
+- ausência de filtro por sprint (backlog entra) e `status: { not: "DONE" }`
+  (`VALIDATION` entra)
+- `select` traz responsável, projeto, prazo e sprint, necessários para o e-mail
+- `findAvisosDePrazoDoDia` traz `recipientId`, que o dedupe usa
+
+**Limitação conhecida:** os testes de repositório mockam o Prisma e verificam a
+query construída. Eles provam que os filtros exigidos estão presentes, não que o
+SQL gerado está correto — não há Postgres local nesta máquina (sem Docker) e o
+único banco acessível é o de produção. A tradução para SQL fica coberta pelo
+primeiro deploy.
 
 Rota:
 

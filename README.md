@@ -32,6 +32,8 @@ Copy `.env.example` to `.env.local` and fill in:
 | `ADMIN_BOOTSTRAP_EMAIL` | Email for the initial admin user |
 | `ADMIN_BOOTSTRAP_PASSWORD` | Password for the initial admin user |
 | `ATTACHMENT_STORAGE_PATH` | Local directory for file uploads |
+| `CRON_SECRET` | Shared secret for `POST /api/cron/prazos`. Required on the **app service** (the route returns `503` without it) and on the **cron service** (same value) |
+| `CRON_TARGET_URL` | App base URL used by the cron service (e.g. `https://gestao.sqltech.com.br`). Required on the **cron service** only; falls back to `NEXTAUTH_URL` |
 
 ### 3. Run the database
 
@@ -95,10 +97,19 @@ Os e-mails de "card vence amanhã" e "card atrasado" saem de um job diário.
 1. Gere um segredo (`openssl rand -base64 32`) e configure `CRON_SECRET` **no
    serviço da aplicação** — é o que a rota `POST /api/cron/prazos` valida.
 2. Crie um segundo serviço no Railway a partir do mesmo repositório:
-   - Start command: `sh scripts/cron-prazos.sh`
+   - **Config-as-code path: `railway.cron.toml`** — obrigatório. No Railway a
+     configuração em código tem precedência sobre o dashboard, então sem isso o
+     serviço de cron herdaria o `railway.toml` da aplicação e rodaria
+     `scripts/start.sh` (migrações, seed e `npm start`) em vez do `curl`, com um
+     healthcheck que um job de segundos nunca satisfaz. O `railway.cron.toml` já
+     traz o start command (`sh scripts/cron-prazos.sh`) e não define healthcheck.
    - Cron Schedule: `0 11 * * *` (08:00 de Brasília; o Railway agenda em UTC)
    - Variáveis: `CRON_SECRET` (o mesmo da aplicação) e `CRON_TARGET_URL`
      (ex.: `https://gestao.sqltech.com.br`)
+
+   O script falha com exit code diferente de zero em qualquer resposta que não
+   seja HTTP 200 — inclusive redirect (3xx) e 204 —, então uma execução quebrada
+   aparece como falha no Railway em vez de ficar verde.
 
 O serviço extra existe porque o cron do Railway executa um comando, não chama
 uma URL — ele sobe, faz o `curl` e encerra em segundos.

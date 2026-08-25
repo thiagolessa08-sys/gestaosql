@@ -559,7 +559,10 @@ Criar `src/server/repositories/__tests__/cards.test.ts`:
 ```ts
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const findMany = vi.fn().mockResolvedValue([])
+// vi.hoisted roda antes do hoisting do vi.mock: é o que permite declarar o
+// mock aqui e usá-lo na factory e nas asserções. Um `const findMany` comum no
+// escopo do módulo não funciona — o vi.mock é içado para cima dele.
+const { findMany } = vi.hoisted(() => ({ findMany: vi.fn().mockResolvedValue([]) }))
 
 vi.mock("@/server/db", () => ({
   db: { card: { findMany } },
@@ -612,7 +615,8 @@ Criar `src/server/repositories/__tests__/notifications.test.ts`:
 ```ts
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const findMany = vi.fn().mockResolvedValue([])
+// Mesmo padrão do arquivo anterior: vi.hoisted em vez de um const solto.
+const { findMany } = vi.hoisted(() => ({ findMany: vi.fn().mockResolvedValue([]) }))
 
 vi.mock("@/server/db", () => ({
   db: { notification: { findMany } },
@@ -1657,5 +1661,15 @@ migration é aplicada pelo `scripts/start.sh`, que já roda `prisma migrate depl
 - [ ] Conferir o e-mail recebido (e o registro em `email_logs` com `status = SENT`)
 - [ ] Disparar de novo: a resposta deve trazer `overdue: 0` e `emailsEnviados: 0`,
       provando o dedupe
-- [ ] Conferir a notificação no sininho, clicável para o card
+- [ ] Conferir a notificação no sininho (o link **não** leva ao card — ver
+      limitação abaixo)
 - [ ] Criar um card com prazo de hoje e confirmar que **não** gera aviso
+
+### Limitação pré-existente do sininho (não é bug desta feature)
+
+`getNotificationLink`, em `src/components/shared/NotificationBell.tsx`, devolve
+`/projetos` para todos os tipos de notificação — os `return` dos ramos são
+idênticos. A notificação de prazo aparece e é clicável, mas leva à lista de
+projetos, não ao card. Isso vale para todos os tipos de notificação do sistema,
+é anterior a esta branch e está fora do seu escopo: quem verificar o deploy não
+deve tratar isso como defeito dos avisos de prazo.

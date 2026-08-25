@@ -1,0 +1,25 @@
+# Config-as-code do SERVIÇO DE CRON dos avisos de prazo — não da aplicação.
+#
+# Existe porque no Railway a configuração em código tem precedência sobre o
+# dashboard: se o serviço de cron usasse o `railway.toml` da aplicação, ele
+# rodaria `scripts/start.sh` (migrate + seed + `npm start`) em vez do `curl`, e
+# herdaria um `healthcheckPath` que um job de poucos segundos nunca satisfaz.
+#
+# Aponte o Config-as-code path do serviço de cron para este arquivo
+# (`railway.cron.toml`) nas configurações daquele serviço. O agendamento
+# (Cron Schedule) continua no dashboard do serviço.
+
+[build]
+builder = "nixpacks"
+# O serviço de cron só executa `sh` + `curl`: não precisa do build do Next.
+buildCommand = "echo 'Serviço de cron: nada a construir'"
+
+[build.nixpacksPlan.phases.setup]
+nixPkgs = ["nodejs_20", "npm-9_x", "curl"]
+
+[deploy]
+startCommand = "sh scripts/cron-prazos.sh"
+# Sem healthcheckPath: este serviço não sobe servidor HTTP, ele encerra.
+# Sem reinício automático: uma execução que falhou deve aparecer como falha na
+# execução do cron, não virar laço de tentativas (que poderia reenviar e-mail).
+restartPolicyType = "NEVER"
