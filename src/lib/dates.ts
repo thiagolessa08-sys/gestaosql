@@ -9,14 +9,30 @@ const HORAS_ATRAS_DE_UTC = 3 // UTC-3, sem horário de verão no Brasil desde 20
  * comparação com `Card.dueDate` direta.
  */
 export function hojeEmSaoPaulo(agora: Date = new Date()): Date {
-  // en-CA formata como YYYY-MM-DD
+  // Os componentes são lidos por nome, via formatToParts, e não por posição na
+  // string formatada: um runtime com ICU reduzido pode ignorar o locale pedido
+  // e formatar como M/D/YYYY, o que faria um split por posição devolver
+  // Invalid Date silenciosamente — e toda comparação de prazo passaria a ser
+  // falsa, com o job respondendo 200 sem avisar ninguém.
   const formatador = new Intl.DateTimeFormat("en-CA", {
     timeZone: FUSO_NEGOCIO,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   })
-  const [ano, mes, dia] = formatador.format(agora).split("-").map(Number)
+
+  const partes = formatador.formatToParts(agora)
+  const ano = Number(partes.find((p) => p.type === "year")?.value)
+  const mes = Number(partes.find((p) => p.type === "month")?.value)
+  const dia = Number(partes.find((p) => p.type === "day")?.value)
+
+  if (!Number.isInteger(ano) || !Number.isInteger(mes) || !Number.isInteger(dia)) {
+    throw new Error(
+      `Não foi possível obter a data em ${FUSO_NEGOCIO}: ` +
+        `ano=${ano}, mês=${mes}, dia=${dia}. Verifique o suporte a Intl/ICU do runtime.`
+    )
+  }
+
   return new Date(Date.UTC(ano, mes - 1, dia))
 }
 

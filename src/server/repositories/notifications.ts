@@ -60,6 +60,10 @@ export async function getEmailPreference(
 /**
  * Avisos de prazo já criados desde o início do dia, usados para não repetir
  * o mesmo aviso quando o job roda mais de uma vez.
+ *
+ * O `recipientId` faz parte do resultado porque o dedupe é por destinatário, e
+ * não por card: se o responsável do card mudar no meio do dia, o aviso de hoje
+ * enviado à pessoa anterior não pode suprimir o aviso da pessoa atual.
  */
 export async function findAvisosDePrazoDoDia(cardIds: string[], inicioDoDia: Date) {
   if (cardIds.length === 0) return []
@@ -71,6 +75,6 @@ export async function findAvisosDePrazoDoDia(cardIds: string[], inicioDoDia: Dat
       entityId: { in: cardIds },
       createdAt: { gte: inicioDoDia },
     },
-    select: { type: true, entityId: true },
+    select: { type: true, entityId: true, recipientId: true },
   })
 }

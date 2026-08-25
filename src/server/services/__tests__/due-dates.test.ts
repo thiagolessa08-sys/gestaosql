@@ -125,7 +125,7 @@ describe("notificarPrazos — dedupe", () => {
   it("descarta card que já recebeu o mesmo aviso hoje", async () => {
     cardsMockados([card({ dueDate: new Date("2026-08-20T00:00:00Z") })])
     vi.mocked(findAvisosDePrazoDoDia).mockResolvedValue([
-      { type: "CARD_OVERDUE", entityId: "card-1" },
+      { type: "CARD_OVERDUE", entityId: "card-1", recipientId: ana.id },
     ] as never)
 
     const resumo = await notificarPrazos(AGORA)
@@ -138,13 +138,37 @@ describe("notificarPrazos — dedupe", () => {
   it("mantém o card quando o aviso de hoje foi de outro tipo", async () => {
     cardsMockados([card({ dueDate: new Date("2026-08-20T00:00:00Z") })])
     vi.mocked(findAvisosDePrazoDoDia).mockResolvedValue([
-      { type: "CARD_DUE_SOON", entityId: "card-1" },
+      { type: "CARD_DUE_SOON", entityId: "card-1", recipientId: ana.id },
     ] as never)
 
     const resumo = await notificarPrazos(AGORA)
 
     expect(resumo.overdue).toBe(1)
     expect(sendEmail).toHaveBeenCalledTimes(1)
+  })
+
+  it("mantém o card quando o aviso de hoje foi para outro destinatário", async () => {
+    // O card era do Bob e passou para a Ana no meio do dia: o aviso que o Bob
+    // já recebeu não pode suprimir o aviso da Ana.
+    cardsMockados([
+      card({ dueDate: new Date("2026-08-20T00:00:00Z"), assigneeId: ana.id, assignee: ana }),
+    ])
+    vi.mocked(findAvisosDePrazoDoDia).mockResolvedValue([
+      { type: "CARD_OVERDUE", entityId: "card-1", recipientId: bob.id },
+    ] as never)
+
+    const resumo = await notificarPrazos(AGORA)
+
+    expect(resumo.overdue).toBe(1)
+    expect(createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipientId: ana.id,
+        type: "CARD_OVERDUE",
+        entityId: "card-1",
+      })
+    )
+    expect(sendEmail).toHaveBeenCalledTimes(1)
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: ana.email }))
   })
 })
 

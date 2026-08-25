@@ -61,15 +61,25 @@ function montarAssunto(qtdAtrasados: number, qtdVencemAmanha: number): string {
   return `Seus prazos: ${partes.join(" e ")}`
 }
 
+const UM_DIA_MS = 24 * 60 * 60 * 1000
+
 /**
  * "Vence amanhã" e "atrasado" são as duas únicas situações avisadas. Card que
  * vence hoje fica de fora: o aviso de véspera já saiu ontem e o de atraso sai
  * amanhã.
+ *
+ * A véspera é testada por faixa (`>= amanhã && < depois de amanhã`) em vez de
+ * igualdade exata de timestamp. `Card.dueDate` é `@db.Date` e hoje chega
+ * cravado em meia-noite UTC, mas se o driver algum dia devolver meia-noite
+ * local a igualdade deixaria de casar e a véspera pararia de disparar sem erro
+ * nenhum — o ramo de atraso, sendo `<`, continuaria funcionando. A faixa
+ * preserva exatamente a semântica atual nos dois cenários.
  */
 function classificar(card: CardComPrazo, hoje: Date, amanha: Date): TipoDePrazo | null {
   if (!card.dueDate || !card.assignee) return null
   const prazo = card.dueDate.getTime()
-  if (prazo === amanha.getTime()) return "CARD_DUE_SOON"
+  const inicioDeAmanha = amanha.getTime()
+  if (prazo >= inicioDeAmanha && prazo < inicioDeAmanha + UM_DIA_MS) return "CARD_DUE_SOON"
   if (prazo < hoje.getTime()) return "CARD_OVERDUE"
   return null
 }
@@ -77,6 +87,20 @@ function classificar(card: CardComPrazo, hoje: Date, amanha: Date): TipoDePrazo 
 async function notificarUsuario(itens: AvisoPendente[]): Promise<boolean> {
   const usuario = itens[0].card.assignee!
 
+  // DECISÃO CONSCIENTE: as `Notification` são gravadas ANTES do envio do
+  // e-mail, o que faz o aviso ser at-most-once, não at-least-once. Se o
+  // `sendEmail` abaixo falhar, o erro é registrado em `falhas`, mas estas
+  // notificações já estão no banco com `createdAt` de hoje — e o dedupe diário
+  // vai suprimir estes mesmos cards em qualquer nova execução do job hoje.
+  // Consequência por tipo:
+  //   - CARD_OVERDUE: custa um dia; amanhã o card continua atrasado e o aviso
+  //     sai de novo.
+  //   - CARD_DUE_SOON: o aviso é PERDIDO DEFINITIVAMENTE. Amanhã o card vence
+  //     hoje, que por decisão de produto não gera aviso, e depois de amanhã já
+  //     entra como atraso — a véspera nunca mais acontece para aquele card.
+  // Inverter a ordem (enviar e só então gravar) trocaria isso por risco de
+  // e-mail duplicado. A escolha entre os dois ainda não foi tomada pelo dono do
+  // projeto; até que seja, o comportamento aqui é intencional.
   for (const { card, tipo } of itens) {
     const ehVespera = tipo === "CARD_DUE_SOON"
     await createNotification({
@@ -150,9 +174,14 @@ export async function notificarPrazos(agora: Date = new Date()): Promise<ResumoP
     classificados.map((c) => c.card.id),
     inicioDoDia
   )
-  const chavesAvisadas = new Set(jaAvisados.map((n) => `${n.entityId}:${n.type}`))
+  // A chave inclui o destinatário: o dedupe é por pessoa, não por card. Se o
+  // responsável mudar no meio do dia, o aviso que já foi para a pessoa anterior
+  // não pode suprimir o aviso da pessoa atual.
+  const chavesAvisadas = new Set(
+    jaAvisados.map((n) => `${n.entityId}:${n.type}:${n.recipientId}`)
+  )
   const pendentes = classificados.filter(
-    (c) => !chavesAvisadas.has(`${c.card.id}:${c.tipo}`)
+    (c) => !chavesAvisadas.has(`${c.card.id}:${c.tipo}:${c.card.assignee!.id}`)
   )
 
   const porUsuario = new Map<string, AvisoPendente[]>()

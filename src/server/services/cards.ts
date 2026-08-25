@@ -76,8 +76,10 @@ export async function createCard(input: CreateCardInput) {
           sprintId: card.sprintId ?? null,
         })
       }
-    } catch {
-      // Falha de notificação não invalida a criação do card
+    } catch (error) {
+      // Falha de notificação não invalida a criação do card, mas precisa
+      // aparecer no log: é o único sinal de que o aviso não saiu.
+      console.error("Falha ao notificar responsável na criação do card", error)
     }
   }
 
@@ -136,8 +138,10 @@ export async function updateCard({ cardId, actorId, data }: UpdateCardInput) {
           sprintId: card.sprintId ?? null,
         })
       }
-    } catch {
-      // Notification failure is non-fatal
+    } catch (error) {
+      // Falha de notificação não invalida a atualização do card, mas precisa
+      // aparecer no log: é o único sinal de que o aviso não saiu.
+      console.error("Falha ao notificar novo responsável do card", error)
     }
   }
 
