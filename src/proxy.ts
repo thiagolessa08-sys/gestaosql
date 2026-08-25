@@ -55,6 +55,11 @@ export default auth((req) => {
   return NextResponse.next()
 })
 
+// `api/cron` fica fora do proxy de sessão de propósito: o job é disparado por
+// um `curl` do serviço de cron do Railway, que não carrega cookie de sessão.
+// Sem esta exclusão o proxy redirecionaria para /login e o job nunca rodaria.
+// Não abre nada: a rota tem a própria autenticação por segredo compartilhado
+// (`CRON_SECRET`), validada dentro do route handler.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/auth|api/health).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/auth|api/health|api/cron).*)"],
 }
