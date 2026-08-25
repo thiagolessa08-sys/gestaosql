@@ -87,3 +87,29 @@ Log in with the `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` you confi
 2. Add a PostgreSQL service
 3. Set all environment variables from the table above
 4. Deploy — Railway auto-detects `railway.toml` and runs migrations on build
+
+### Avisos de prazo (cron diário)
+
+Os e-mails de "card vence amanhã" e "card atrasado" saem de um job diário.
+
+1. Gere um segredo (`openssl rand -base64 32`) e configure `CRON_SECRET` **no
+   serviço da aplicação** — é o que a rota `POST /api/cron/prazos` valida.
+2. Crie um segundo serviço no Railway a partir do mesmo repositório:
+   - Start command: `sh scripts/cron-prazos.sh`
+   - Cron Schedule: `0 11 * * *` (08:00 de Brasília; o Railway agenda em UTC)
+   - Variáveis: `CRON_SECRET` (o mesmo da aplicação) e `CRON_TARGET_URL`
+     (ex.: `https://gestao.sqltech.com.br`)
+
+O serviço extra existe porque o cron do Railway executa um comando, não chama
+uma URL — ele sobe, faz o `curl` e encerra em segundos.
+
+Para disparar à mão:
+
+```bash
+curl -X POST https://gestao.sqltech.com.br/api/cron/prazos \
+  -H "Authorization: Bearer $CRON_SECRET"
+```
+
+A resposta traz o resumo da execução (`cardsAvaliados`, `dueSoon`, `overdue`,
+`emailsEnviados`, `falhas`). Disparar duas vezes no mesmo dia não duplica
+e-mail: o job descarta cards que já receberam o aviso desde a meia-noite.
