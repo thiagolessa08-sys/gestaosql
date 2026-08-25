@@ -56,3 +56,21 @@ export async function getEmailPreference(
   })
   return pref?.emailEnabled ?? true
 }
+
+/**
+ * Avisos de prazo já criados desde o início do dia, usados para não repetir
+ * o mesmo aviso quando o job roda mais de uma vez.
+ */
+export async function findAvisosDePrazoDoDia(cardIds: string[], inicioDoDia: Date) {
+  if (cardIds.length === 0) return []
+
+  return db.notification.findMany({
+    where: {
+      type: { in: ["CARD_DUE_SOON", "CARD_OVERDUE"] },
+      entityType: "card",
+      entityId: { in: cardIds },
+      createdAt: { gte: inicioDoDia },
+    },
+    select: { type: true, entityId: true },
+  })
+}

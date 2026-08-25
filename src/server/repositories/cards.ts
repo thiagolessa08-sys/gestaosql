@@ -112,3 +112,30 @@ export async function countCardsByStatus(projectId: string, sprintId: string, st
     where: { projectId, sprintId, status, archivedAt: null },
   })
 }
+
+/**
+ * Cards candidatos a aviso de prazo: têm responsável, têm prazo até amanhã e
+ * ainda estão vivos. A classificação entre "vence amanhã" e "atrasado" é do
+ * service — aqui só se restringe o universo.
+ */
+export async function findCardsComPrazoAteAmanha(amanha: Date) {
+  return db.card.findMany({
+    where: {
+      dueDate: { lte: amanha },
+      assigneeId: { not: null },
+      status: { not: "DONE" },
+      archivedAt: null,
+      project: { archivedAt: null },
+    },
+    select: {
+      id: true,
+      title: true,
+      dueDate: true,
+      sprintId: true,
+      assigneeId: true,
+      assignee: { select: { id: true, name: true, email: true } },
+      project: { select: { id: true, name: true, slug: true } },
+    },
+    orderBy: { dueDate: "asc" },
+  })
+}
