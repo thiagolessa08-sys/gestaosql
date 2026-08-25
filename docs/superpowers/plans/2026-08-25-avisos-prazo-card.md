@@ -18,7 +18,7 @@ Spec: [`docs/superpowers/specs/2026-08-25-avisos-prazo-card-design.md`](../specs
 - Migrations são SQL escrito à mão em `prisma/migrations/<timestamp>_<nome>/migration.sql`. O projeto **não** usa `prisma migrate dev` para gerar arquivos.
 - `Card.dueDate` é `@db.Date` — o Prisma devolve `Date` em meia-noite **UTC**. Toda comparação de prazo é data-only e usa `getUTC*`.
 - Fuso de referência do negócio: `America/Sao_Paulo` (UTC-3, sem horário de verão desde 2019).
-- Testes com Vitest: `npm run test:run -- <caminho>`. Repositórios não têm teste unitário neste projeto (exigiriam banco): a regra de negócio é coberta por testes de service com repositórios mockados, e as cláusulas `where` são verificadas contra o Postgres local (Task 4).
+- Testes com Vitest: `npm run test:run -- <caminho>`. **Não há Postgres local nesta máquina** (sem Docker) e o `DATABASE_URL` do `.env` aponta para o banco de produção no Railway: nenhum passo deste plano cria, altera ou lê dados nesse banco, e nenhum teste depende de banco. A regra de negócio é coberta por testes de service com repositórios mockados; as cláusulas `where` são verificadas por testes que mockam o Prisma e aserem a query construída (Task 4) — o que não executa SQL.
 - Nenhuma dependência nova. Tudo já está no `package.json`.
 
 ---
@@ -249,13 +249,20 @@ Os dois valores novos não são usados nesta mesma migration, o que é exatament
 
 - [ ] **Step 4: Aplicar a migration e regenerar o client**
 
-Com o Postgres local de pé (`docker compose up -d postgres`):
+Não há Postgres local nesta máquina: o `DATABASE_URL` do `.env` aponta para o banco
+de **produção** no Railway. Aplicar ali foi uma decisão explícita do dono do projeto —
+as duas operações são aditivas (dois valores novos de enum e um índice novo), nenhuma
+reescreve ou remove dados. O `CREATE INDEX` bloqueia escritas em `notifications`
+enquanto roda, o que em uma tabela desse tamanho leva milissegundos.
 
 ```bash
 npx prisma migrate deploy && npx prisma generate
 ```
 
 Esperado: `1 migration found` / `applied`, seguido de `Generated Prisma Client`.
+
+Se o `migrate deploy` falhar, **pare e reporte** — não tente contornar editando o
+banco à mão.
 
 - [ ] **Step 5: Verificar que o type-check quebra na tela de preferências**
 
@@ -543,75 +550,114 @@ npx tsc --noEmit
 
 Esperado: sem erros. Se aparecer erro nos literais `"CARD_DUE_SOON"`/`"CARD_OVERDUE"`, o Prisma Client não foi regenerado — rodar `npx prisma generate` (Task 2, Step 4).
 
-- [ ] **Step 4: Verificar os filtros contra o banco local**
+- [ ] **Step 4: Write the failing test (contrato da query)**
 
-Os filtros de exclusão (`DONE`, arquivado, projeto arquivado) moram na cláusula `where` deste repositório, não no service — então os testes de service da Task 6 **não** os cobrem. Esta verificação é o que prova que estão certos.
+Não há Postgres local nesta máquina, e o único banco acessível é o de produção — então os filtros são verificados por um teste que mocka o Prisma e assere a cláusula `where` construída. Isto **não** executa SQL: prova que os filtros exigidos estão presentes, não que o Prisma os traduz corretamente. A tradução fica coberta pelo primeiro deploy.
 
-Com o Postgres local de pé, criar `scripts/verificar-prazos.ts`:
+Criar `src/server/repositories/__tests__/cards.test.ts`:
 
 ```ts
-import { db } from "@/server/db"
+import { describe, it, expect, vi, beforeEach } from "vitest"
+
+const findMany = vi.fn().mockResolvedValue([])
+
+vi.mock("@/server/db", () => ({
+  db: { card: { findMany } },
+}))
+
 import { findCardsComPrazoAteAmanha } from "@/server/repositories/cards"
+
+const AMANHA = new Date("2026-08-26T00:00:00Z")
+
+describe("findCardsComPrazoAteAmanha", () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it("filtra por prazo até a data informada", async () => {
+    await findCardsComPrazoAteAmanha(AMANHA)
+
+    const { where } = findMany.mock.calls[0][0]
+    expect(where.dueDate).toEqual({ lte: AMANHA })
+  })
+
+  it("exige card com responsável", async () => {
+    await findCardsComPrazoAteAmanha(AMANHA)
+
+    const { where } = findMany.mock.calls[0][0]
+    expect(where.assigneeId).toEqual({ not: null })
+  })
+
+  it("exclui cards concluídos, arquivados e de projeto arquivado", async () => {
+    await findCardsComPrazoAteAmanha(AMANHA)
+
+    const { where } = findMany.mock.calls[0][0]
+    expect(where.status).toEqual({ not: "DONE" })
+    expect(where.archivedAt).toBeNull()
+    expect(where.project).toEqual({ archivedAt: null })
+  })
+
+  it("traz responsável e projeto, necessários para montar o e-mail", async () => {
+    await findCardsComPrazoAteAmanha(AMANHA)
+
+    const { select } = findMany.mock.calls[0][0]
+    expect(select.assignee).toEqual({ select: { id: true, name: true, email: true } })
+    expect(select.project).toEqual({ select: { id: true, name: true, slug: true } })
+    expect(select.dueDate).toBe(true)
+    expect(select.sprintId).toBe(true)
+  })
+})
+```
+
+Criar `src/server/repositories/__tests__/notifications.test.ts`:
+
+```ts
+import { describe, it, expect, vi, beforeEach } from "vitest"
+
+const findMany = vi.fn().mockResolvedValue([])
+
+vi.mock("@/server/db", () => ({
+  db: { notification: { findMany } },
+}))
+
 import { findAvisosDePrazoDoDia } from "@/server/repositories/notifications"
-import { amanhaEmSaoPaulo, inicioDoDiaEmSaoPaulo } from "@/lib/dates"
 
-const projeto = await db.project.findFirst({ where: { archivedAt: null } })
-const usuario = await db.user.findFirst()
-if (!projeto || !usuario) throw new Error("Rode o seed antes: npm run db:seed")
+const INICIO_DO_DIA = new Date("2026-08-25T03:00:00Z")
 
-const ontem = new Date(Date.now() - 24 * 60 * 60 * 1000)
+describe("findAvisosDePrazoDoDia", () => {
+  beforeEach(() => vi.clearAllMocks())
 
-const base = {
-  projectId: projeto.id,
-  assigneeId: usuario.id,
-  createdById: usuario.id,
-  dueDate: ontem,
-}
+  it("não consulta o banco quando não há cards", async () => {
+    const resultado = await findAvisosDePrazoDoDia([], INICIO_DO_DIA)
 
-const criados = await Promise.all([
-  db.card.create({ data: { ...base, title: "[v] deve aparecer — DOING", status: "DOING" } }),
-  db.card.create({ data: { ...base, title: "[v] deve aparecer — VALIDATION", status: "VALIDATION" } }),
-  db.card.create({ data: { ...base, title: "[v] NÃO deve aparecer — DONE", status: "DONE" } }),
-  db.card.create({ data: { ...base, title: "[v] NÃO deve aparecer — arquivado", status: "DOING", archivedAt: new Date() } }),
-  db.card.create({ data: { ...base, title: "[v] NÃO deve aparecer — sem responsável", status: "DOING", assigneeId: null } }),
-  db.card.create({ data: { ...base, title: "[v] NÃO deve aparecer — sem prazo", status: "DOING", dueDate: null } }),
-])
+    expect(resultado).toEqual([])
+    expect(findMany).not.toHaveBeenCalled()
+  })
 
-const encontrados = await findCardsComPrazoAteAmanha(amanhaEmSaoPaulo())
-const titulos = encontrados.filter((c) => c.title.startsWith("[v]")).map((c) => c.title)
-console.log("encontrados:", titulos)
+  it("busca só os dois tipos de aviso de prazo, dos cards informados, desde o início do dia", async () => {
+    await findAvisosDePrazoDoDia(["card-1", "card-2"], INICIO_DO_DIA)
 
-const avisos = await findAvisosDePrazoDoDia(encontrados.map((c) => c.id), inicioDoDiaEmSaoPaulo())
-console.log("avisos de hoje:", avisos.length)
-
-await db.card.deleteMany({ where: { id: { in: criados.map((c) => c.id) } } })
-console.log("cards de verificação removidos")
+    const { where } = findMany.mock.calls[0][0]
+    expect(where.type).toEqual({ in: ["CARD_DUE_SOON", "CARD_OVERDUE"] })
+    expect(where.entityType).toBe("card")
+    expect(where.entityId).toEqual({ in: ["card-1", "card-2"] })
+    expect(where.createdAt).toEqual({ gte: INICIO_DO_DIA })
+  })
+})
 ```
 
-Rodar:
+- [ ] **Step 5: Run tests to verify they pass**
 
 ```bash
-npx tsx scripts/verificar-prazos.ts
+npm run test:run -- src/server/repositories/__tests__
 ```
 
-Esperado: `encontrados` contém exatamente os dois títulos que começam com `[v] deve aparecer` e nenhum dos quatro `NÃO deve aparecer`. `avisos de hoje: 0`, provando que a consulta de dedupe executa sem erro de SQL.
-
-- [ ] **Step 5: Remover o script de verificação**
-
-```bash
-rm scripts/verificar-prazos.ts
-```
-
-Ele existe só para esta checagem e não entra no commit — o cenário de projeto arquivado exigiria arquivar um projeto real, então essa parte do filtro fica coberta pela inspeção da cláusula `where` e pelo teste manual da verificação final.
+Esperado: 6 testes PASSAM. (Os testes foram escritos depois da implementação nesta task porque asserem a forma da query, não comportamento observável — escrevê-los antes só produziria a mesma asserção contra um módulo inexistente.)
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/server/repositories/cards.ts src/server/repositories/notifications.ts
+git add src/server/repositories/cards.ts src/server/repositories/notifications.ts src/server/repositories/__tests__
 git commit -m "feat: consultas de cards com prazo e de avisos já enviados no dia"
 ```
-
-Confirme que `scripts/verificar-prazos.ts` **não** aparece no `git status` antes de commitar.
 
 ---
 
@@ -1526,17 +1572,9 @@ curl -fsS -X POST "$BASE_URL/api/cron/prazos" \
 git update-index --chmod=+x scripts/cron-prazos.sh 2>/dev/null || chmod +x scripts/cron-prazos.sh
 ```
 
-- [ ] **Step 3: Testar o script contra o servidor local**
+O teste ponta a ponta do script (subir o dev server e disparar o cron) não roda nesta máquina: não há Postgres local e o único banco acessível é o de produção — disparar contra ele enviaria e-mails reais. Essa verificação fica para o primeiro deploy, com a rota disparada à mão.
 
-Num terminal, com `npm run dev` rodando e `CRON_SECRET` no `.env.local`:
-
-```bash
-CRON_SECRET=segredo-local CRON_TARGET_URL=http://localhost:3000 sh scripts/cron-prazos.sh
-```
-
-Esperado: JSON com `{"ok":true,...}` e `HTTP 200`. Se vier `HTTP 401`, o `CRON_SECRET` do `.env.local` difere do passado ao script; se vier `503`, ele não está no `.env.local`.
-
-- [ ] **Step 4: Verificar que o script falha alto sem o segredo**
+- [ ] **Step 3: Verificar que o script falha alto sem o segredo**
 
 ```bash
 sh scripts/cron-prazos.sh
@@ -1544,7 +1582,7 @@ sh scripts/cron-prazos.sh
 
 Esperado: `ERRO FATAL: CRON_SECRET não está definida.` e exit code 1 (`echo $?` → `1`).
 
-- [ ] **Step 5: Documentar a env nova**
+- [ ] **Step 4: Documentar a env nova**
 
 Acrescentar ao final de `.env.example`:
 
@@ -1552,7 +1590,7 @@ Acrescentar ao final de `.env.example`:
 CRON_SECRET="gere-com-openssl-rand-base64-32"
 ```
 
-- [ ] **Step 6: Documentar a configuração no Railway**
+- [ ] **Step 5: Documentar a configuração no Railway**
 
 Acrescentar ao `README.md`, na seção de deploy:
 
@@ -1584,7 +1622,7 @@ A resposta traz o resumo da execução (`cardsAvaliados`, `dueSoon`, `overdue`,
 e-mail: o job descarta cards que já receberam o aviso desde a meia-noite.
 ````
 
-- [ ] **Step 7: Rodar a suíte completa**
+- [ ] **Step 6: Rodar a suíte completa**
 
 ```bash
 npm run test:run && npx tsc --noEmit && npm run lint
@@ -1592,7 +1630,7 @@ npm run test:run && npx tsc --noEmit && npm run lint
 
 Esperado: tudo verde.
 
-- [ ] **Step 8: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add scripts/cron-prazos.sh .env.example README.md
@@ -1606,12 +1644,18 @@ git commit -m "feat: script e documentação do cron diário de avisos de prazo"
 - [ ] `npm run test:run` — suíte inteira verde
 - [ ] `npx tsc --noEmit` — sem erros de tipo
 - [ ] `npm run lint` — sem erros
-- [ ] Teste manual do fluxo completo, com o dev server e o Postgres locais:
-  1. Criar um card atribuído a um usuário com e-mail real e prazo de ontem
-  2. `sh scripts/cron-prazos.sh` com `CRON_SECRET` e `CRON_TARGET_URL` locais
-  3. Conferir a resposta: `overdue: 1`, `emailsEnviados: 1`
-  4. Conferir o e-mail recebido (ou o registro em `email_logs` com `status = SENT`)
-  5. Rodar o script de novo — a resposta deve trazer `overdue: 0` e
-     `emailsEnviados: 0`, provando o dedupe
-  6. Conferir a notificação no sininho, clicável para o card
-- [ ] Conferir os dois toggles novos em `/configuracoes/notificacoes`
+- [ ] Conferir os dois toggles novos em `/configuracoes/notificacoes` (requer app rodando)
+
+## Verificação pós-deploy (não roda nesta máquina)
+
+Sem Postgres local, estes passos ficam para o primeiro deploy da branch. A
+migration é aplicada pelo `scripts/start.sh`, que já roda `prisma migrate deploy`.
+
+- [ ] Criar um card atribuído a você, com prazo de ontem
+- [ ] Disparar `POST /api/cron/prazos` com o `CRON_SECRET`
+- [ ] Conferir a resposta: `overdue: 1`, `emailsEnviados: 1`
+- [ ] Conferir o e-mail recebido (e o registro em `email_logs` com `status = SENT`)
+- [ ] Disparar de novo: a resposta deve trazer `overdue: 0` e `emailsEnviados: 0`,
+      provando o dedupe
+- [ ] Conferir a notificação no sininho, clicável para o card
+- [ ] Criar um card com prazo de hoje e confirmar que **não** gera aviso
