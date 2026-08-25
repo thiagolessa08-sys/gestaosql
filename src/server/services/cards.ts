@@ -60,6 +60,27 @@ export async function createCard(input: CreateCardInput) {
     action: "CREATE",
   })
 
+  // Notifica o responsável quando o card já nasce atribuído a alguém
+  if (input.assigneeId) {
+    try {
+      const project = await findProjectById(input.projectId)
+      if (project) {
+        await notifyCardAssigned({
+          assigneeId: input.assigneeId,
+          actorId: input.createdById,
+          cardId: card.id,
+          cardTitle: card.title,
+          projectId: input.projectId,
+          projectName: project.name,
+          projectSlug: project.slug,
+          sprintId: card.sprintId ?? null,
+        })
+      }
+    } catch {
+      // Falha de notificação não invalida a criação do card
+    }
+  }
+
   return card
 }
 
