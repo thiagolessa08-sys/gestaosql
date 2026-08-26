@@ -94,3 +94,62 @@ describe("createCard", () => {
     expect(card).toMatchObject({ id: "card-1" })
   })
 })
+
+// Backlog e board escopam a visão do membro simples aos cards atribuídos a ele.
+// Sem responsável, o card que ele cria desaparece da própria vista — no board a
+// criação rápida nem tem campo de responsável para preencher.
+describe("createCard — membro criador vira responsável", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(findProjectById).mockResolvedValue(projeto as never)
+    vi.mocked(createCardRecord).mockResolvedValue({
+      id: "card-1",
+      title: "Ajustar relatório",
+      sprintId: "sprint-1",
+    } as never)
+  })
+
+  it("atribui ao criador quando ele é membro simples e não informou responsável", async () => {
+    await createCard({ ...entradaBase(), criadorEhMembroSimples: true })
+
+    expect(createCardRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ assigneeId: "user-1" })
+    )
+  })
+
+  it("respeita o responsável informado, mesmo sendo membro simples", async () => {
+    await createCard({
+      ...entradaBase(),
+      assigneeId: "user-2",
+      criadorEhMembroSimples: true,
+    })
+
+    expect(createCardRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ assigneeId: "user-2" })
+    )
+  })
+
+  it("não atribui quando o criador não é membro simples", async () => {
+    await createCard({ ...entradaBase(), criadorEhMembroSimples: false })
+
+    expect(createCardRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ assigneeId: undefined })
+    )
+  })
+
+  it("não atribui quando a informação de papel não vem", async () => {
+    await createCard(entradaBase())
+
+    expect(createCardRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ assigneeId: undefined })
+    )
+  })
+
+  it("não notifica: o criador é o próprio responsável", async () => {
+    await createCard({ ...entradaBase(), criadorEhMembroSimples: true })
+
+    // notifyCardAssigned ignora auto-atribuição, mas o service nem deve chamá-lo:
+    // ninguém precisa ser avisado do que acabou de fazer.
+    expect(notifyCardAssigned).not.toHaveBeenCalled()
+  })
+})

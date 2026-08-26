@@ -25,6 +25,12 @@ interface CreateCardInput {
   dueDate?: Date
   createdById: string
   tagIds?: string[]
+  /**
+   * Se quem cria é membro simples do projeto (papel MEMBER e não admin de
+   * projetos). Calculado pela action, que já conhece sessão e papel — o service
+   * só aplica a regra.
+   */
+  criadorEhMembroSimples?: boolean
 }
 
 export async function createCard(input: CreateCardInput) {
@@ -35,12 +41,20 @@ export async function createCard(input: CreateCardInput) {
     "BACKLOG"
   )
 
+  // Backlog e board mostram ao membro simples só os cards atribuídos a ele.
+  // Sem responsável, o card que ele acabou de criar sairia da própria vista —
+  // e a criação rápida do board não tem nem campo de responsável para
+  // preencher. Responsável informado nunca é sobrescrito: delegar continua
+  // possível, com a consequência de o card sair da visão de quem delegou.
+  const assigneeId =
+    input.assigneeId ?? (input.criadorEhMembroSimples ? input.createdById : undefined)
+
   const card = await createCardRecord({
     projectId: input.projectId,
     sprintId: input.sprintId,
     title: input.title,
     description: input.description,
-    assigneeId: input.assigneeId,
+    assigneeId,
     priority: input.priority,
     storyPoints: input.storyPoints,
     dueDate: input.dueDate,
@@ -60,13 +74,14 @@ export async function createCard(input: CreateCardInput) {
     action: "CREATE",
   })
 
-  // Notifica o responsável quando o card já nasce atribuído a alguém
-  if (input.assigneeId) {
+  // Notifica só quando o responsável é outra pessoa: ninguém precisa ser
+  // avisado de um card que acabou de criar para si mesmo.
+  if (assigneeId && assigneeId !== input.createdById) {
     try {
       const project = await findProjectById(input.projectId)
       if (project) {
         await notifyCardAssigned({
-          assigneeId: input.assigneeId,
+          assigneeId,
           actorId: input.createdById,
           cardId: card.id,
           cardTitle: card.title,

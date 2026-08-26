@@ -10,6 +10,7 @@ import { findChecklistByCardId } from "@/server/repositories/checklists"
 import { findAttachmentsByCardId } from "@/server/repositories/attachments"
 import { createTag, deleteTag } from "@/server/repositories/tags"
 import { requirePermission, canAccessProject, getMemberRole } from "@/server/permissions"
+import { isAdminProjetos } from "@/lib/acesso"
 import { db } from "@/server/db"
 import { findSprintById } from "@/server/repositories/sprints"
 import { writeAudit } from "@/server/services/audit"
@@ -41,8 +42,14 @@ export async function createCardAction(
   const parsed = createCardSchema.safeParse(raw)
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." }
 
+  // A action conhece sessão e papel; o service só aplica a regra.
+  const papelNoProjeto = await getMemberRole(session.user.id, projectId)
+  const criadorEhMembroSimples =
+    !isAdminProjetos(session.user) && papelNoProjeto === "MEMBER"
+
   const card = await createCard({
     projectId,
+    criadorEhMembroSimples,
     title: parsed.data.title,
     description: parsed.data.description,
     assigneeId: parsed.data.assigneeId,

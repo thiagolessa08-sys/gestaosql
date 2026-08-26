@@ -19,14 +19,20 @@ interface Props {
   projectId: string
   sprintId?: string
   members: Member[]
+  /**
+   * Responsável já selecionado ao abrir o formulário. Usado para o membro
+   * simples se ver como responsável antes de salvar — o servidor aplica a
+   * mesma regra de qualquer forma, então isto é transparência, não garantia.
+   */
+  defaultAssigneeId?: string
 }
 
-export function CardForm({ projectId, sprintId, members }: Props) {
+export function CardForm({ projectId, sprintId, members, defaultAssigneeId }: Props) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [priority, setPriority] = useState("MEDIUM")
-  const [assigneeId, setAssigneeId] = useState("none")
+  const [assigneeId, setAssigneeId] = useState(defaultAssigneeId ?? "none")
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()

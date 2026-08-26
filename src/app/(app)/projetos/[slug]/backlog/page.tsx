@@ -72,6 +72,7 @@ export default async function BacklogPage({ params, searchParams }: Props) {
             <CardForm
               projectId={project.id}
               members={members}
+              defaultAssigneeId={isMemberOnly ? session.user.id : undefined}
             />
           </div>
         )}
