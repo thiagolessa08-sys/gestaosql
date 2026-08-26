@@ -1,5 +1,5 @@
 import { render } from "@react-email/components"
-import { getTransporter, getRemetente } from "./client"
+import { getResend, getRemetente } from "./client"
 import { db } from "@/server/db"
 import type { ReactElement } from "react"
 
@@ -11,28 +11,16 @@ interface SendEmailOptions {
   notificationId?: string
 }
 
-/** Descreve o erro incluindo o código SMTP, que é o que identifica a causa. */
-function descreverErro(error: unknown): string {
-  if (error instanceof Error) {
-    const comCodigo = error as Error & { code?: string; responseCode?: number }
-    const partes = [comCodigo.code, comCodigo.responseCode ? `SMTP ${comCodigo.responseCode}` : null]
-      .filter(Boolean)
-      .join(" ")
-    return partes ? `${partes}: ${error.message}` : error.message
-  }
-  return String(error)
-}
-
 /**
- * Devolve `true` quando o servidor aceitou o e-mail e `false` quando o envio
+ * Devolve `true` quando o provedor aceitou o e-mail e `false` quando o envio
  * falhou. Nunca relança: e-mail é não-fatal para a operação de negócio, mas o
  * chamador precisa saber se o envio realmente aconteceu em vez de assumir
  * sucesso.
  *
- * Toda falha vira uma linha `FAILED` em `EmailLog` com o código SMTP e a
- * mensagem do servidor, e um `console.error`. Envio que não sai não pode ser
- * silencioso: foi assim que a aplicação passou meses marcando como enviados
- * e-mails que o provedor recusava.
+ * Toda falha vira uma linha `FAILED` em `EmailLog` com o motivo, e um
+ * `console.error`. Envio que não sai não pode ser silencioso: foi assim que a
+ * aplicação passou meses marcando como enviados e-mails que o provedor
+ * recusava.
  */
 export async function sendEmail({
   to,
@@ -62,19 +50,22 @@ export async function sendEmail({
 
   try {
     const html = await render(template)
-    const transporter = getTransporter()
 
-    const info = await transporter.sendMail({
+    // O SDK do Resend NÃO lança quando a API recusa o envio: devolve
+    // { data: null, error }. Sem checar esse campo, uma recusa (chave
+    // inválida, domínio não verificado, destinatário rejeitado) passaria
+    // como sucesso — log SENT, nenhum aviso, e-mail nenhum.
+    const { error: erroDoProvedor } = await getResend().emails.send({
       from: getRemetente(),
       to,
       subject,
       html,
     })
 
-    // O servidor pode aceitar a conexão e recusar o destinatário sem lançar.
-    const rejeitados: string[] = (info?.rejected ?? []).map(String)
-    if (rejeitados.length > 0) {
-      return await registrarFalha(`destinatário recusado pelo servidor: ${rejeitados.join(", ")}`)
+    if (erroDoProvedor) {
+      return await registrarFalha(
+        `${erroDoProvedor.name} (HTTP ${erroDoProvedor.statusCode ?? "?"}): ${erroDoProvedor.message}`
+      )
     }
 
     await db.emailLog.update({
@@ -83,6 +74,6 @@ export async function sendEmail({
     })
     return true
   } catch (error) {
-    return await registrarFalha(descreverErro(error))
+    return await registrarFalha(error instanceof Error ? error.message : String(error))
   }
 }

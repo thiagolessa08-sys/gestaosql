@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import React from "react"
 
-const { sendMail, getTransporter, emailLogCreate, emailLogUpdate } = vi.hoisted(() => ({
-  sendMail: vi.fn(),
-  getTransporter: vi.fn(),
+const { send, getResend, emailLogCreate, emailLogUpdate } = vi.hoisted(() => ({
+  send: vi.fn(),
+  getResend: vi.fn(),
   emailLogCreate: vi.fn(),
   emailLogUpdate: vi.fn(),
 }))
 
 vi.mock("@/server/email/client", () => ({
-  getTransporter,
+  getResend,
   getRemetente: () => "SQLTech Gestão <gestao.projetos@sqltech.com.br>",
 }))
 vi.mock("@/server/db", () => ({
@@ -37,11 +37,11 @@ describe("sendEmail", () => {
     vi.clearAllMocks()
     emailLogCreate.mockResolvedValue({ id: "log-1" })
     emailLogUpdate.mockResolvedValue({})
-    getTransporter.mockReturnValue({ sendMail })
+    getResend.mockReturnValue({ emails: { send } })
   })
 
-  it("marca SENT e devolve true quando o servidor aceita", async () => {
-    sendMail.mockResolvedValue({ accepted: ["thiago.lessa@sqltech.com.br"], rejected: [] })
+  it("marca SENT e devolve true quando o provedor aceita", async () => {
+    send.mockResolvedValue({ data: { id: "re_123" }, error: null })
 
     await expect(chamar()).resolves.toBe(true)
 
@@ -54,11 +54,11 @@ describe("sendEmail", () => {
   })
 
   it("envia com o remetente configurado e o destinatário pedido", async () => {
-    sendMail.mockResolvedValue({ accepted: ["thiago.lessa@sqltech.com.br"], rejected: [] })
+    send.mockResolvedValue({ data: { id: "re_123" }, error: null })
 
     await chamar()
 
-    expect(sendMail).toHaveBeenCalledWith(
+    expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         from: "SQLTech Gestão <gestao.projetos@sqltech.com.br>",
         to: "thiago.lessa@sqltech.com.br",
@@ -68,47 +68,59 @@ describe("sendEmail", () => {
     )
   })
 
-  // O servidor pode aceitar a conexão e ainda assim rejeitar o destinatário.
-  // Tratar isso como sucesso repetiria o defeito que deixou os envios do
-  // Resend passando por enviados sem nunca sair.
-  it("marca FAILED quando o servidor rejeita o destinatário sem lançar", async () => {
-    sendMail.mockResolvedValue({
-      accepted: [],
-      rejected: ["thiago.lessa@sqltech.com.br"],
+  // Este é o defeito que deixou todo envio desta aplicação falhando em
+  // silêncio: o SDK do Resend NÃO lança quando a API recusa — devolve
+  // { data: null, error }. Ignorar esse campo marcava o log como SENT e
+  // devolvia true para um e-mail que nunca saiu.
+  it("marca FAILED e devolve false quando o provedor recusa sem lançar", async () => {
+    send.mockResolvedValue({
+      data: null,
+      error: { message: "API key is invalid", name: "validation_error", statusCode: 401 },
     })
 
     await expect(chamar()).resolves.toBe(false)
 
     const { data } = emailLogUpdate.mock.calls[0][0]
     expect(data.status).toBe("FAILED")
-    expect(data.error).toContain("thiago.lessa@sqltech.com.br")
   })
 
-  it("marca FAILED e devolve false quando a autenticação é recusada", async () => {
-    // O que o Microsoft 365 devolve quando SMTP AUTH está desabilitado
-    const erro = Object.assign(new Error("535 5.7.139 Authentication unsuccessful"), {
-      code: "EAUTH",
-      responseCode: 535,
+  it("registra nome, status e mensagem do provedor, para o erro ser diagnosticável", async () => {
+    send.mockResolvedValue({
+      data: null,
+      error: {
+        message: "The sqltech.com.br domain is not verified",
+        name: "validation_error",
+        statusCode: 403,
+      },
     })
-    sendMail.mockRejectedValue(erro)
 
-    await expect(chamar()).resolves.toBe(false)
+    await chamar()
 
     const { data } = emailLogUpdate.mock.calls[0][0]
-    expect(data.status).toBe("FAILED")
-    expect(data.error).toContain("EAUTH")
-    expect(data.error).toContain("Authentication unsuccessful")
+    expect(data.error).toContain("domain is not verified")
+    expect(data.error).toContain("validation_error")
+    expect(data.error).toContain("403")
   })
 
-  it("marca FAILED quando o SMTP não está configurado, sem derrubar o chamador", async () => {
-    getTransporter.mockImplementation(() => {
-      throw new Error("SMTP não configurado: falta SMTP_HOST.")
+  it("marca FAILED e devolve false quando o SDK lança", async () => {
+    send.mockRejectedValue(new Error("ECONNRESET"))
+
+    await expect(chamar()).resolves.toBe(false)
+
+    const { data } = emailLogUpdate.mock.calls[0][0]
+    expect(data.status).toBe("FAILED")
+    expect(data.error).toContain("ECONNRESET")
+  })
+
+  it("marca FAILED quando a chave não está configurada, sem derrubar o chamador", async () => {
+    getResend.mockImplementation(() => {
+      throw new Error("RESEND_API_KEY não configurada.")
     })
 
     await expect(chamar()).resolves.toBe(false)
 
     const { data } = emailLogUpdate.mock.calls[0][0]
     expect(data.status).toBe("FAILED")
-    expect(data.error).toContain("SMTP_HOST")
+    expect(data.error).toContain("RESEND_API_KEY")
   })
 })
