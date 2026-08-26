@@ -49,3 +49,66 @@ export function amanhaEmSaoPaulo(agora: Date = new Date()): Date {
 export function inicioDoDiaEmSaoPaulo(agora: Date = new Date()): Date {
   return new Date(hojeEmSaoPaulo(agora).getTime() + HORAS_ATRAS_DE_UTC * 60 * 60 * 1000)
 }
+
+// ─── Exibição de datas sem hora ──────────────────────────────────────────────
+//
+// Colunas `@db.Date` (e campos preenchidos por `<input type="date">`) chegam
+// como meia-noite UTC. Formatá-las com a API local desloca o dia em qualquer
+// fuso negativo: em São Paulo, 2026-09-05T00:00:00Z é 21:00 de 04/09, e a tela
+// mostraria o dia anterior ao que foi gravado. Todo formatador abaixo fixa
+// `timeZone: "UTC"` para ler a data como ela foi guardada.
+//
+// Para timestamps de verdade (criado em, arquivado em), converter para o fuso
+// do leitor é o comportamento correto — esses NÃO devem usar estas funções.
+
+type DataOuTexto = Date | string | null | undefined
+
+function paraData(valor: DataOuTexto): Date | null {
+  if (!valor) return null
+  const d = valor instanceof Date ? valor : new Date(valor)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/** "5 set" — usado nos cards, onde o espaço é curto. */
+export function formatarDataCurta(valor: DataOuTexto): string {
+  const d = paraData(valor)
+  if (!d) return ""
+  return d
+    .toLocaleDateString("pt-BR", { day: "numeric", month: "short", timeZone: "UTC" })
+    .replace(".", "")
+}
+
+/** "05/09/2026" */
+export function formatarDataCompleta(valor: DataOuTexto): string {
+  const d = paraData(valor)
+  if (!d) return ""
+  return d.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+}
+
+/** "05/09/26" — para listas densas. */
+export function formatarDataCompacta(valor: DataOuTexto): string {
+  const d = paraData(valor)
+  if (!d) return ""
+  return d.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    timeZone: "UTC",
+  })
+}
+
+/**
+ * Valor `aaaa-mm-dd` para `<input type="date">`. Usar componentes locais aqui
+ * é pior que um erro de exibição: o formulário reenvia o dia deslocado, então
+ * cada edição empurra a data um dia para trás.
+ */
+export function paraValorDeInputDate(valor: DataOuTexto): string {
+  const d = paraData(valor)
+  if (!d) return ""
+  return d.toISOString().split("T")[0]
+}

@@ -10,6 +10,7 @@ import {
   updateChecklistItemDatasAction,
 } from "@/server/actions/checklists"
 import { Calendar } from "lucide-react"
+import { formatarDataCompacta, paraValorDeInputDate } from "@/lib/dates"
 
 interface ChecklistItem {
   id: string
@@ -28,13 +29,11 @@ interface Props {
 }
 
 function fmtDate(d: Date | null): string {
-  if (!d) return ""
-  return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" })
+  return formatarDataCompacta(d)
 }
 
 function toInputVal(d: Date | null): string {
-  if (!d) return ""
-  return new Date(d).toISOString().split("T")[0]
+  return paraValorDeInputDate(d)
 }
 
 export function ChecklistSection({ cardId, initialItems }: Props) {

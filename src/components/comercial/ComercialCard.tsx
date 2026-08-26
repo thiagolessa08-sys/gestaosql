@@ -40,6 +40,8 @@ export function ComercialCard({ oportunidade, onClick, onAtividadeChange }: Prop
       ? new Date(oportunidade.prazoFechamento).toLocaleDateString("pt-BR", {
           month: "short",
           year: "2-digit",
+          // Prazo é data sem hora: sem UTC, um prazo no dia 1 exibiria o mês anterior
+          timeZone: "UTC",
         })
       : null
 

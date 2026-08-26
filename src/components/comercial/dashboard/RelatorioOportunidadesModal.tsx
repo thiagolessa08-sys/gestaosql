@@ -7,6 +7,7 @@ import { getEtapaConfig, getAtividadeConfig } from "@/lib/comercial"
 import { formatBRL, formatBRLCompact } from "@/lib/money"
 import { EtapaComercial } from "@prisma/client"
 import { CheckSquare, TrendingUp, DollarSign, Trophy, XCircle } from "lucide-react"
+import { formatarDataCompleta } from "@/lib/dates"
 
 type Oportunidade = Awaited<ReturnType<typeof getRelatorioVendedorAction>>[number]
 
@@ -157,7 +158,7 @@ export function RelatorioOportunidadesModal({ titulo, avatar, loader, mostrarKpi
                             </p>
                           )}
                           {op.prazoFechamento && (
-                            <p className="text-[11px] text-muted-foreground mt-0.5">{new Date(op.prazoFechamento).toLocaleDateString("pt-BR")}</p>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">{formatarDataCompleta(op.prazoFechamento)}</p>
                           )}
                         </div>
                       </div>

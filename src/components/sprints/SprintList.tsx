@@ -20,6 +20,7 @@ import { CalendarDays, LayoutDashboard, Activity, Pencil } from "lucide-react"
 import { startSprintAction, closeSprintAction, updateSprintAction } from "@/server/actions/sprints"
 import { SprintActivitiesPanel } from "@/components/sprints/SprintActivitiesPanel"
 import { sprintDayInfo } from "@/lib/sprintDayInfo"
+import { formatarDataCompleta, paraValorDeInputDate } from "@/lib/dates"
 
 interface Sprint {
   id: string
@@ -42,15 +43,11 @@ interface Props {
 }
 
 function formatDate(date: Date) {
-  return new Date(date).toLocaleDateString("pt-BR")
+  return formatarDataCompleta(date)
 }
 
 function toInputDate(date: Date) {
-  const d = new Date(date)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, "0")
-  const day = String(d.getDate()).padStart(2, "0")
-  return `${y}-${m}-${day}`
+  return paraValorDeInputDate(date)
 }
 
 

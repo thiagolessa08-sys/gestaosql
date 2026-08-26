@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { MoreHorizontal, Calendar } from "lucide-react"
+import { formatarDataCurta } from "@/lib/dates"
 
 interface Tag {
   id: string
@@ -68,7 +69,7 @@ function getInitials(name: string) {
 }
 
 function formatDate(date: Date | string) {
-  return new Date(date).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")
+  return formatarDataCurta(date)
 }
 
 export function BacklogCardRow({

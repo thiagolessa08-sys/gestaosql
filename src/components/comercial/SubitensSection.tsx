@@ -12,6 +12,7 @@ import {
   deleteSubitemAction,
   updateSubitemDataAction,
 } from "@/server/actions/oportunidades"
+import { formatarDataCompacta, paraValorDeInputDate } from "@/lib/dates"
 
 interface Props {
   oportunidadeId: string
@@ -19,19 +20,11 @@ interface Props {
 }
 
 function fmt(date: Date | string) {
-  return new Date(date).toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-  })
+  return formatarDataCompacta(date)
 }
 
 function toInputDate(date: Date | string) {
-  const d = new Date(date)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, "0")
-  const day = String(d.getDate()).padStart(2, "0")
-  return `${y}-${m}-${day}`
+  return paraValorDeInputDate(date)
 }
 
 export function SubitensSection({ oportunidadeId, subitens: initial }: Props) {

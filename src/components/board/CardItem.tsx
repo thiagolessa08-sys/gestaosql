@@ -3,6 +3,7 @@
 import { useSortable } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { Calendar, CheckSquare, MessageSquare, User } from "lucide-react"
+import { formatarDataCurta } from "@/lib/dates"
 
 const PRIORITY_CONFIG = {
   LOW: { label: "Baixa", className: "text-slate-600 bg-slate-100" },
@@ -12,7 +13,7 @@ const PRIORITY_CONFIG = {
 }
 
 function formatDueDate(date: Date | string): string {
-  return new Date(date).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")
+  return formatarDataCurta(date)
 }
 
 function getInitials(name: string) {

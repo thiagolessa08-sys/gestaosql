@@ -18,6 +18,7 @@ import { CommentList } from "@/components/collaboration/CommentList"
 import { ChecklistSection } from "@/components/collaboration/ChecklistSection"
 import { AttachmentSection } from "@/components/collaboration/AttachmentSection"
 import { RichTextEditor } from "@/components/collaboration/RichTextEditor"
+import { paraValorDeInputDate } from "@/lib/dates"
 
 interface Tag {
   id: string
@@ -106,10 +107,10 @@ export function CardDetailModal({ card, members, allTags, activities, sprintName
   const [assigneeId, setAssigneeId] = useState<string>(card.assigneeId ?? "none")
   const [storyPoints, setStoryPoints] = useState<string>(card.storyPoints?.toString() ?? "")
   const [dataInicio, setDataInicio] = useState<string>(
-    card.dataInicio ? new Date(card.dataInicio).toISOString().split("T")[0] : ""
+    paraValorDeInputDate(card.dataInicio)
   )
   const [dueDate, setDueDate] = useState<string>(
-    card.dueDate ? new Date(card.dueDate).toISOString().split("T")[0] : ""
+    paraValorDeInputDate(card.dueDate)
   )
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(card.tags.map((ct) => ct.tag.id))
   const [mainActivityId, setMainActivityId] = useState<string>(card.mainActivityId ?? "none")

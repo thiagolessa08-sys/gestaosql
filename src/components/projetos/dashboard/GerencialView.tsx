@@ -2,6 +2,7 @@ import Link from "next/link"
 import type { ProjetosDashboardData } from "@/server/services/projetosDashboard"
 import { UsuariosCardsTable } from "./UsuariosCardsTable"
 import { ProjetosCardsTable } from "./ProjetosCardsTable"
+import { formatarDataCompleta } from "@/lib/dates"
 
 // Deep-link para o card no board da sprint (ou no backlog, se sem sprint).
 function cardUrl(a: ProjetosDashboardData["atrasadas"][number]): string {
@@ -170,7 +171,7 @@ export function GerencialView({ data }: { data: ProjetosDashboardData }) {
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs text-[#586079] text-right">{c.responsavel ?? "—"}</td>
-                    <td className="px-4 py-3 text-xs text-right text-red-600">{new Date(c.dueDate).toLocaleDateString("pt-BR")}</td>
+                    <td className="px-4 py-3 text-xs text-right text-red-600">{formatarDataCompleta(c.dueDate)}</td>
                     <td className="px-4 py-3 text-right font-extrabold text-red-600">{c.diasAtraso}d</td>
                   </tr>
                 ))}

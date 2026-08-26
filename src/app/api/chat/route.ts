@@ -4,6 +4,7 @@ import { db } from "@/server/db"
 import { EtapaComercial, PerfilAcesso } from "@prisma/client"
 import { getEtapaConfig, getAtividadeConfig } from "@/lib/comercial"
 import { isAdminTotal, isAdminProjetos } from "@/lib/acesso"
+import { formatarDataCompleta } from "@/lib/dates"
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -100,7 +101,7 @@ async function executeTool(name: string, input: Record<string, unknown>): Promis
           ? `${getEtapaConfig(getAtividadeConfig(op.atividade).etapa).label} — ${getAtividadeConfig(op.atividade).label} (${getAtividadeConfig(op.atividade).pct}%)`
           : etapaLabel
         const valor = op.valor ? `R$ ${Number(op.valor).toLocaleString("pt-BR")}` : "—"
-        const prazo = op.prazoFechamento ? new Date(op.prazoFechamento).toLocaleDateString("pt-BR") : "—"
+        const prazo = op.prazoFechamento ? formatarDataCompleta(op.prazoFechamento) : "—"
         const linhas = [
           `**${op.cliente}**`,
           `  Produto: ${op.produto ?? "—"} | Origem: ${op.origemLead ?? "—"}`,

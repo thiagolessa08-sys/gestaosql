@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { getCardsPorUsuarioAction, getCardsPorProjetoAction } from "@/server/actions/projetosDashboard"
+import { formatarDataCompleta } from "@/lib/dates"
 
 type Card = Awaited<ReturnType<typeof getCardsPorUsuarioAction>>[number]
 
@@ -101,7 +102,7 @@ export function RelatorioCardsModal({ titulo, avatar, loader, open, onClose }: P
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{cards.length} cards</p>
                 {cards.map(c => {
-                  const prazo = c.dueDate ? new Date(c.dueDate).toLocaleDateString("pt-BR") : null
+                  const prazo = c.dueDate ? formatarDataCompleta(c.dueDate) : null
                   const atrasado = c.dueDate && new Date(c.dueDate) < new Date() && c.status !== "DONE"
                   return (
                     <button
