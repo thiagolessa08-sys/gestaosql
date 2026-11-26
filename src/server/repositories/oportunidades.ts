@@ -2,6 +2,7 @@ import { db } from "@/server/db"
 import type { OportunidadeInput } from "@/lib/schemas/oportunidades"
 import { EtapaComercial } from "@prisma/client"
 import type { AtividadeComercial } from "@prisma/client"
+import { anexosAtivosInclude } from "@/server/repositories/oportunidadeAnexos"
 
 const includeResponsavel = {
   responsavel: {
@@ -13,6 +14,7 @@ const includeResponsavel = {
   tags: {
     include: { tag: true },
   },
+  anexos: anexosAtivosInclude,
 } as const
 
 export async function findAllOportunidades(filtroUsuario?: string) {

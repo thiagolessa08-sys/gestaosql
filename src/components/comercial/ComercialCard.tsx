@@ -3,8 +3,9 @@
 import { useSortable } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { EtapaComercial, AtividadeComercial } from "@prisma/client"
-import { CheckSquare } from "lucide-react"
+import { CheckSquare, FileText } from "lucide-react"
 import { getAtividadesDaEtapa, getAtividadeConfig } from "@/lib/comercial"
+import { TIPOS_ANEXO_COMERCIAL } from "@/lib/anexosComerciais"
 import type { OportunidadeComResponsavel } from "@/components/comercial/ComercialKanban"
 
 const AVATAR_COLORS = ["bg-blue-500", "bg-purple-500", "bg-green-500", "bg-orange-500", "bg-rose-500"]
@@ -50,6 +51,11 @@ export function ComercialCard({ oportunidade, onClick, onAtividadeChange }: Prop
 
   const totalSubitens = oportunidade.subitens.length
   const feitosSubitens = oportunidade.subitens.filter((s) => s.feito).length
+
+  // Tipos de documento (proposta, contrato) que já têm ao menos um arquivo
+  const documentosAnexados = TIPOS_ANEXO_COMERCIAL.filter((t) =>
+    oportunidade.anexos.some((a) => a.tipo === t.enum)
+  )
 
   const atividadesDaColuna = getAtividadesDaEtapa(oportunidade.etapa)
   const isConcluido = oportunidade.etapa === EtapaComercial.CONCLUIDO
@@ -123,6 +129,15 @@ export function ComercialCard({ oportunidade, onClick, onAtividadeChange }: Prop
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <CheckSquare className="w-3 h-3" />
               {feitosSubitens}/{totalSubitens}
+            </span>
+          )}
+          {documentosAnexados.length > 0 && (
+            <span
+              className="flex items-center gap-1 text-xs text-muted-foreground"
+              title={documentosAnexados.map((t) => t.label).join(" e ") + " anexado(s)"}
+            >
+              <FileText className="w-3 h-3" />
+              {documentosAnexados.map((t) => t.label.split(" ")[0]).join(" · ")}
             </span>
           )}
         </div>

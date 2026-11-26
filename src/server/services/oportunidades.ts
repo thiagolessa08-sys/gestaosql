@@ -2,6 +2,7 @@ import * as repo from "@/server/repositories/oportunidades"
 import type { OportunidadeInput } from "@/lib/schemas/oportunidades"
 import type { EtapaComercial, AtividadeComercial } from "@prisma/client"
 import { getEtapaDaAtividade, getPrimeiraAtividade } from "@/lib/comercial"
+import { removeArquivosDaOportunidade } from "@/server/services/oportunidadeAnexos"
 
 export async function findAllOportunidades() {
   return repo.findAllOportunidades()
@@ -41,6 +42,9 @@ export async function moveOportunidade(
 export async function deleteOportunidade(id: string) {
   const existing = await repo.findOportunidadeById(id)
   if (!existing) throw new Error("Oportunidade não encontrada")
+  // O banco apaga os registros de anexo em cascata; os arquivos só saem do
+  // disco se forem removidos antes.
+  await removeArquivosDaOportunidade(id)
   return repo.deleteOportunidade(id)
 }
 

@@ -102,6 +102,11 @@ enum AtividadeComercial {
   ASSINATURA_CONTRATO
 }
 
+enum TipoAnexoComercial {
+  PROPOSTA
+  CONTRATO
+}
+
 model User {
   id                 String    @id @default(uuid())
   name               String
@@ -131,6 +136,7 @@ model User {
   cardStatusTransitions    CardStatusTransition[]
   oportunidadesCriadas     Oportunidade[]         @relation("OportunidadeCriador")
   oportunidadesResponsavel Oportunidade[]         @relation("OportunidadeResponsavel")
+  anexosComerciais         OportunidadeAnexo[]
 
   @@map("users")
 }
@@ -448,6 +454,7 @@ model Oportunidade {
   atividade       AtividadeComercial?
   subitens        OportunidadeSubitem[]
   tags            OportunidadeTagComercial[]
+  anexos          OportunidadeAnexo[]
   responsavelId   String?        @map("responsavel_id")
   responsavel     User?          @relation("OportunidadeResponsavel", fields: [responsavelId], references: [id])
   createdById     String         @map("created_by_id")
@@ -497,4 +504,22 @@ model OportunidadeSubitem {
   concluidoEm    DateTime?    @map("concluido_em")
 
   @@map("oportunidade_subitens")
+}
+
+model OportunidadeAnexo {
+  id             String             @id @default(uuid())
+  oportunidadeId String             @map("oportunidade_id")
+  oportunidade   Oportunidade       @relation(fields: [oportunidadeId], references: [id], onDelete: Cascade)
+  tipo           TipoAnexoComercial
+  uploadedById   String             @map("uploaded_by_id")
+  uploadedBy     User               @relation(fields: [uploadedById], references: [id])
+  filename       String
+  mimeType       String             @map("mime_type")
+  sizeBytes      Int                @map("size_bytes")
+  storagePath    String             @map("storage_path")
+  uploadedAt     DateTime           @default(now()) @map("uploaded_at")
+  deletedAt      DateTime?          @map("deleted_at")
+
+  @@index([oportunidadeId, deletedAt])
+  @@map("oportunidade_anexos")
 }

@@ -20,6 +20,7 @@ import {
 } from "@/server/actions/oportunidades"
 import type { OportunidadeComResponsavel } from "@/components/comercial/ComercialKanban"
 import { SubitensSection } from "@/components/comercial/SubitensSection"
+import { AnexosComerciaisSection } from "@/components/comercial/AnexosComerciaisSection"
 import { ComercialTagPicker } from "@/components/comercial/ComercialTagPicker"
 import type { TagComercial } from "@prisma/client"
 
@@ -210,6 +211,16 @@ export function OportunidadeModal({ mode, oportunidade, etapaInicial, users, pro
             ) : (
               <p className="text-xs text-muted-foreground">
                 Salve a oportunidade primeiro para adicionar atividades.
+              </p>
+            )}
+          </div>
+
+          <div className="col-span-2 border-t pt-3">
+            {mode === "edit" && oportunidade ? (
+              <AnexosComerciaisSection oportunidadeId={oportunidade.id} anexos={oportunidade.anexos} />
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Salve a oportunidade primeiro para anexar proposta e contrato.
               </p>
             )}
           </div>

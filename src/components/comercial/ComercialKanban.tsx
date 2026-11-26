@@ -14,6 +14,7 @@ import { TagsComercialModal } from "@/components/comercial/TagsComercialModal"
 import { Button } from "@/components/ui/button"
 import { Plus, Package, Tag as TagIcon } from "lucide-react"
 import { moveOportunidadeAction } from "@/server/actions/oportunidades"
+import type { AnexoComercialResumo } from "@/lib/anexosComerciais"
 
 interface Produto { id: string; nome: string }
 
@@ -21,6 +22,7 @@ export type OportunidadeComResponsavel = Oportunidade & {
   responsavel: Pick<User, "id" | "name" | "email"> | null
   subitens: OportunidadeSubitem[]
   tags: { tag: TagComercial }[]
+  anexos: AnexoComercialResumo[]
 }
 
 type UserSimples = Pick<User, "id" | "name" | "email">
